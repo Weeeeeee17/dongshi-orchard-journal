@@ -1,12 +1,29 @@
 <div class="orchard-app" id="orchard-journal">
   <div class="shell">
     <header class="topbar glass">
-      <div class="brand"><span class="brand-mark" aria-hidden="true"></span><span>山城果記<span class="brand-detail">東勢果園觀察日誌</span></span></div>
-      <nav class="pill pages" aria-label="儀表板頁面">
-        <button type="button" data-page="journal" aria-pressed="true">觀察日誌</button>
-        <button type="button" data-page="weather" aria-pressed="false">氣象回顧</button>
+      <div class="brand"><span class="brand-mark" aria-hidden="true"></span><span>山城果記<span class="brand-detail" data-i18n="subtitle">東勢果園觀察日誌</span></span></div>
+      <nav class="pill pages" aria-label="儀表板頁面" data-i18n-aria="nav">
+        <button type="button" data-page="journal" aria-pressed="true" data-i18n="journal">觀察日誌</button>
+        <button type="button" data-page="weather" aria-pressed="false" data-i18n="weather">氣象回顧</button>
       </nav>
-      <button class="button primary add-entry" type="button"><span aria-hidden="true">＋</span> 新增觀察</button>
+      <button class="button primary add-entry" type="button"><span aria-hidden="true">＋</span><span data-i18n="add">新增觀察</span></button>
+      <div class="topbar-settings" role="group" aria-label="閱讀設定" data-i18n-aria="preferences">
+        <label class="select-field preference-field"><span data-i18n="language">語言</span>
+          <select id="language-select">
+            <option value="zh" lang="zh-Hant-TW">華語</option>
+            <option value="nan" lang="nan-Hant-TW">臺語</option>
+            <option value="hak" lang="hak-Hant-TW">客語（大埔腔）</option>
+          </select>
+        </label>
+        <label class="select-field preference-field"><span data-i18n="text_size">文字大小</span>
+          <select id="text-size-select">
+            <option value="100" data-i18n="size_default">100% 標準</option>
+            <option value="115">115%</option>
+            <option value="130">130%</option>
+            <option value="150">150%</option>
+          </select>
+        </label>
+      </div>
     </header>
 
     <main>
@@ -14,103 +31,103 @@
         <div class="hero-copy">
           <p class="location"><span aria-hidden="true"></span> 臺中・東勢</p>
           <h1 id="orchard-title">山城果記</h1>
-          <p class="hero-subtitle">東勢果園觀察日誌</p>
-          <p>記下每次巡園所見，回看果樹的變化與當時的天氣。</p>
+          <p class="hero-subtitle" data-i18n="subtitle">東勢果園觀察日誌</p>
+          <p data-i18n="intro">記下每次巡園所見，回看果樹的變化與當時的天氣。</p>
         </div>
         <div id="weather-snapshot" class="weather-snapshot" aria-live="polite"></div>
       </section>
 
-      <section class="filters glass" aria-label="回顧篩選">
+      <section class="filters glass" aria-label="回顧篩選" data-i18n-aria="filters">
         <fieldset class="period-control">
-          <legend>回顧期間</legend>
+          <legend data-i18n="period">回顧期間</legend>
           <div class="pill periods">
-            <label><input type="radio" name="period" value="months" checked><span>近 4 個月</span></label>
-            <label><input type="radio" name="period" value="3"><span>近 3 年</span></label>
-            <label><input type="radio" name="period" value="10"><span>近 10 年</span></label>
+            <label><input type="radio" name="period" value="months" checked><span data-i18n="recent_months">近 4 個月</span></label>
+            <label><input type="radio" name="period" value="3"><span data-i18n="recent_three">近 3 年</span></label>
+            <label><input type="radio" name="period" value="10"><span data-i18n="recent_ten">近 10 年</span></label>
           </div>
         </fieldset>
-        <label class="select-field">季節／月份
+        <label class="select-field"><span data-i18n="season_month">季節／月份</span>
           <select id="season">
-            <option value="all">所有月份</option>
-            <optgroup label="依季節比較">
-              <option value="spring">每年春天（3–5 月）</option>
-              <option value="summer">每年夏天（6–8 月）</option>
-              <option value="autumn">每年秋天（9–11 月）</option>
-              <option value="winter">每年冬季月份（12、1–2 月）</option>
+            <option value="all" data-i18n="all_months">所有月份</option>
+            <optgroup label="依季節比較" data-i18n-label="by_season">
+              <option value="spring" data-i18n="spring">每年春天（3–5 月）</option>
+              <option value="summer" data-i18n="summer">每年夏天（6–8 月）</option>
+              <option value="autumn" data-i18n="autumn">每年秋天（9–11 月）</option>
+              <option value="winter" data-i18n="winter">每年冬季月份（12、1–2 月）</option>
             </optgroup>
-            <optgroup label="依月份比較" id="month-options"></optgroup>
+            <optgroup label="依月份比較" id="month-options" data-i18n-label="by_month"></optgroup>
           </select>
         </label>
-        <label class="select-field diary-filter">果園區塊<select id="zone-filter"><option value="">所有區塊</option></select></label>
-        <label class="select-field diary-filter">作物<select id="crop-filter"><option value="">所有作物</option></select></label>
+        <label class="select-field diary-filter"><span data-i18n="zone">果園區塊</span><select id="zone-filter"><option value="">所有區塊</option></select></label>
+        <label class="select-field diary-filter"><span data-i18n="crop">作物</span><select id="crop-filter"><option value="">所有作物</option></select></label>
       </section>
 
       <div id="journal-page" class="journal-grid">
         <section class="glass card timeline-card" aria-labelledby="timeline-heading">
           <div class="card-heading">
-            <div><h2 id="timeline-heading">觀察時間軸</h2><p id="journal-summary" class="muted"></p></div>
+            <div><h2 id="timeline-heading" data-i18n="timeline">觀察時間軸</h2><p id="journal-summary" class="muted"></p></div>
             <button class="button subtle" id="toggle-examples" type="button" hidden>查看示範</button>
           </div>
           <div id="journal-entries" aria-live="polite"></div>
         </section>
         <section class="glass card context-card" aria-labelledby="context-heading">
           <div class="card-heading">
-            <div><h2 id="context-heading">同期氣溫</h2><p id="context-period" class="muted"></p></div>
-            <button type="button" class="button subtle" data-page="weather">氣象回顧</button>
+            <div><h2 id="context-heading" data-i18n="context_heading">同期氣溫</h2><p id="context-period" class="muted"></p></div>
+            <button type="button" class="button subtle" data-page="weather" data-i18n="weather">氣象回顧</button>
           </div>
           <div id="context-chart"></div>
-          <p class="muted card-note">東勢站 C0F850 · 實測日均溫</p>
+          <p class="muted card-note" data-i18n="context_note">東勢站 C0F850 · 實測日均溫</p>
         </section>
       </div>
 
       <div id="weather-page" hidden>
-        <div class="weather-heading"><h2>氣象回顧</h2><p class="muted" id="weather-period"></p></div>
+        <div class="weather-heading"><h2 data-i18n="weather">氣象回顧</h2><p class="muted" id="weather-period"></p></div>
         <div id="weather-metrics" class="metric-grid"></div>
         <div class="weather-grid">
           <section class="glass card" aria-labelledby="temperature-heading">
-            <div class="card-heading"><div><h3 id="temperature-heading">氣溫趨勢</h3><p class="muted" id="temperature-unit"></p></div>
-              <label class="select-field chart-picker"><span class="sr-only">氣溫指標</span>
-                <select id="temperature-metric"><option value="mean">平均氣溫</option><option value="dtr">日夜溫差</option></select>
+            <div class="card-heading"><div><h3 id="temperature-heading" data-i18n="temperature_heading">氣溫趨勢</h3><p class="muted" id="temperature-unit"></p></div>
+              <label class="select-field chart-picker"><span class="sr-only" data-i18n="temperature_metric">氣溫指標</span>
+                <select id="temperature-metric"><option value="mean" data-i18n="mean">平均氣溫</option><option value="dtr" data-i18n="short_dtr">日夜溫差</option></select>
               </label>
             </div>
             <div id="temperature-chart"></div>
           </section>
           <section class="glass card" aria-labelledby="rain-heading">
-            <div class="card-heading"><div><h3 id="rain-heading">累積雨量</h3><p class="muted" id="rain-unit"></p></div></div>
+            <div class="card-heading"><div><h3 id="rain-heading" data-i18n="rain">累積雨量</h3><p class="muted" id="rain-unit"></p></div></div>
             <div id="rain-chart"></div>
           </section>
         </div>
         <details class="glass card reading-details">
-          <summary>查看氣象數值與資料天數</summary>
+          <summary data-i18n="weather_details">查看氣象數值與資料天數</summary>
           <div id="weather-table"></div>
         </details>
       </div>
     </main>
 
     <footer class="footer">
-      <div><a href="https://codis.cwa.gov.tw/StationData" target="_blank" rel="noopener noreferrer">氣象來源　中央氣象署 CODiS</a><span> · 東勢站 C0F850</span></div>
-      <details class="backup"><summary>日誌備份</summary>
-        <p>日誌存在目前的瀏覽器。換裝置或清除瀏覽資料前，請先下載備份。</p>
+      <div><a href="https://codis.cwa.gov.tw/StationData" target="_blank" rel="noopener noreferrer" data-i18n="weather_source">氣象來源　中央氣象署 CODiS</a><span> · 東勢站 C0F850</span></div>
+      <details class="backup"><summary data-i18n="backup">日誌備份</summary>
+        <p data-i18n="backup_help">日誌存在目前的瀏覽器。換裝置或清除瀏覽資料前，請先下載備份。</p>
         <div class="backup-actions">
-          <button class="button subtle" id="export-journal" type="button">下載備份</button>
-          <label class="button subtle backup-import">匯入備份<input type="file" id="import-journal" accept="application/json,.json"></label>
+          <button class="button subtle" id="export-journal" type="button" data-i18n="export">下載備份</button>
+          <label class="button subtle backup-import"><span data-i18n="import">匯入備份</span><input type="file" id="import-journal" accept="application/json,.json"></label>
         </div>
       </details>
     </footer>
 
     <dialog class="entry-dialog" id="entry-dialog" aria-labelledby="entry-title">
       <form id="entry-form">
-        <div class="card-heading dialog-top"><h2 id="entry-title">新增觀察</h2><button type="button" class="button subtle" id="cancel-entry">取消</button></div>
+        <div class="card-heading dialog-top"><h2 id="entry-title">新增觀察</h2><button type="button" class="button subtle" id="cancel-entry" data-i18n="cancel">取消</button></div>
         <div class="form-grid">
-          <label>觀察日期<input type="date" name="date" required></label>
-          <label>紀錄類型<select name="category"><option>巡園觀察</option><option>開花</option><option>田間作業</option><option>採收</option><option>異常</option></select></label>
-          <label>果園區塊<input name="zone" list="known-zones" placeholder="例如 山腳 A 區" maxlength="40" required><datalist id="known-zones"></datalist></label>
-          <label>作物<input name="crop" list="known-crops" placeholder="例如 甜柿" maxlength="40" required><datalist id="known-crops"></datalist></label>
+          <label><span data-i18n="entry_date">觀察日期</span><input type="date" name="date" required></label>
+          <label><span data-i18n="entry_category">紀錄類型</span><select name="category"><option value="巡園觀察" data-i18n="category_patrol">巡園觀察</option><option value="開花" data-i18n="category_bloom">開花</option><option value="田間作業" data-i18n="category_work">田間作業</option><option value="採收" data-i18n="category_harvest">採收</option><option value="異常" data-i18n="category_issue">異常</option></select></label>
+          <label><span data-i18n="zone">果園區塊</span><input name="zone" list="known-zones" placeholder="例如 山腳 A 區" data-i18n-placeholder="zone_example" maxlength="40" required><datalist id="known-zones"></datalist></label>
+          <label><span data-i18n="crop">作物</span><input name="crop" list="known-crops" placeholder="例如 甜柿" data-i18n-placeholder="crop_example" maxlength="40" required><datalist id="known-crops"></datalist></label>
         </div>
-        <label>記錄內容<textarea name="note" rows="4" maxlength="1200" placeholder="今天看到了什麼？做了什麼？" required></textarea></label>
-        <label>照片（選填）<input type="file" name="photo" accept="image/jpeg,image/png,image/webp"></label>
+        <label><span data-i18n="entry_note">記錄內容</span><textarea name="note" rows="4" maxlength="1200" placeholder="今天看到了什麼？做了什麼？" data-i18n-placeholder="note_example" required></textarea></label>
+        <label><span data-i18n="photo">照片（選填）</span><input type="file" name="photo" accept="image/jpeg,image/png,image/webp"></label>
         <p id="form-message" class="form-message" role="alert"></p>
-        <div class="dialog-footer"><p class="muted">紀錄儲存在目前的瀏覽器</p><button type="submit" class="button primary">儲存觀察</button></div>
+        <div class="dialog-footer"><p class="muted" data-i18n="local_storage">紀錄儲存在目前的瀏覽器</p><button type="submit" class="button primary" data-i18n="save">儲存觀察</button></div>
       </form>
     </dialog>
 

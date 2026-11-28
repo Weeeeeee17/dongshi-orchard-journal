@@ -1,5 +1,6 @@
 import base64
 import csv
+import json
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -51,5 +52,6 @@ journal(
         datetime.now(timezone(timedelta(hours=8))).date().isoformat(),
         read_weather() if WEATHER.exists() else [],
         read_hero() if HERO.exists() else None,
+        json.loads(source("i18n.json")),
     ],
 )

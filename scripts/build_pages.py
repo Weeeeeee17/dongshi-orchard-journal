@@ -1,6 +1,7 @@
 """Package the same dashboard as a standalone GitHub Pages site in docs/."""
 
 import csv
+import hashlib
 import json
 import shutil
 from pathlib import Path
@@ -9,13 +10,20 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 DASHBOARD = ROOT / "dashboard"
 DOCS = ROOT / "docs"
+WEATHER = ROOT / "data" / "dongshi_daily_weather.csv"
 
 
 def main():
     DOCS.mkdir(exist_ok=True)
     fragment = (DASHBOARD / "index.html").read_text(encoding="utf-8")
+    messages = json.loads((DASHBOARD / "i18n.json").read_text(encoding="utf-8"))
+    messages_markup = json.dumps(messages, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
+    digest = hashlib.sha256(WEATHER.read_bytes())
+    for name in ("index.html", "styles.css", "app.mjs", "pages.mjs", "i18n.json", "orchard-morning.webp"):
+        digest.update((DASHBOARD / name).read_bytes())
+    version = digest.hexdigest()[:12]
     (DOCS / "index.html").write_text(
-        """<!doctype html>
+        f"""<!doctype html>
 <html lang="zh-Hant">
 <head>
   <meta charset="utf-8">
@@ -23,8 +31,9 @@ def main():
   <meta name="theme-color" content="#ecf2e9">
   <meta name="description" content="記下東勢果園的田間觀察，依日期、月份或季節回看東勢測站的氣溫和降雨。">
   <title>山城果記｜東勢果園觀察日誌</title>
-  <link rel="stylesheet" href="./styles.css">
-  <script type="module" src="./pages.mjs"></script>
+  <link rel="stylesheet" href="./styles.css?v={version}">
+  <script type="application/json" id="orchard-messages">{messages_markup}</script>
+  <script type="module" src="./pages.mjs?v={version}"></script>
 </head>
 <body>
 """ + fragment + "</body>\n</html>\n",
@@ -39,7 +48,7 @@ def main():
     for name in ("app.mjs", "pages.mjs", "orchard-morning.webp"):
         shutil.copyfile(DASHBOARD / name, DOCS / name)
 
-    with (ROOT / "data" / "dongshi_daily_weather.csv").open(encoding="utf-8", newline="") as file:
+    with WEATHER.open(encoding="utf-8", newline="") as file:
         rows = [
             [row["date"], *(float(row[key]) if row[key] else None for key in ("mean", "high", "low", "rain"))]
             for row in csv.DictReader(file)

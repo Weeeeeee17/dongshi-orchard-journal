@@ -1,8 +1,17 @@
 const STORAGE_KEY = "dongshi-orchard-journal-v1";
+const PREFERENCES_KEY = "dongshi-orchard-preferences-v1";
 const DAY = 86_400_000;
-const CATEGORIES = ["巡園觀察", "開花", "田間作業", "採收", "異常"];
+const CATEGORIES = {
+  "巡園觀察": "category_patrol", "開花": "category_bloom", "田間作業": "category_work",
+  "採收": "category_harvest", "異常": "category_issue",
+};
 const SEASONS = { spring: [3, 4, 5], summer: [6, 7, 8], autumn: [9, 10, 11], winter: [12, 1, 2] };
-const LABELS = { mean: "平均氣溫", dtr: "平均日夜溫差", rain: "累積雨量" };
+const LOCALES = {
+  zh: { column: 0, tag: "zh-Hant-TW" },
+  nan: { column: 1, tag: "nan-Hant-TW" },
+  hak: { column: 2, tag: "hak-Hant-TW" },
+};
+const TEXT_SIZES = [100, 115, 130, 150];
 const numberFormat = new Intl.NumberFormat("zh-TW", { maximumFractionDigits: 1 });
 
 const escapeHTML = value => String(value).replace(/[&<>"']/g, character => ({
@@ -14,6 +23,18 @@ const shiftDays = (date, days) => iso(midnight(date) + days * DAY);
 const numeric = value => Number.isFinite(value);
 const format = (value, unit = "") => numeric(value) ? `${numberFormat.format(value)}${unit ? ` ${unit}` : ""}` : "—";
 const shortDate = date => `${Number(date.slice(5, 7))}/${Number(date.slice(8, 10))}`;
+
+function readPreferences() {
+  try {
+    const stored = JSON.parse(localStorage.getItem(PREFERENCES_KEY) || "{}");
+    return {
+      language: Object.hasOwn(LOCALES, stored?.language) ? stored.language : "zh",
+      textSize: TEXT_SIZES.includes(stored?.textSize) ? stored.textSize : 100,
+    };
+  } catch {
+    return { language: "zh", textSize: 100 };
+  }
+}
 
 function shiftMonths(date, by) {
   const [year, month, day] = date.split("-").map(Number);
@@ -63,11 +84,12 @@ function weatherBuckets(rows, byWeek) {
   }));
 }
 
-function chartMarkup(points, metric) {
+function chartMarkup(points, metric, t) {
   const bars = metric === "rain";
   const unit = bars ? "mm" : "°C";
   const available = points.map(point => point[metric]).filter(numeric);
-  if (!available.length) return '<p class="empty">所選期間沒有可用的氣象觀測。</p>';
+  if (!available.length) return `<p class="empty">${escapeHTML(t("no_weather_period"))}</p>`;
+  const label = t(metric);
 
   const min = Math.min(...available);
   const max = Math.max(...available);
@@ -91,7 +113,7 @@ function chartMarkup(points, metric) {
     }
     const position = x(i);
     const height = y(value);
-    const detail = `${escapeHTML(point.dates)}，${LABELS[metric]} ${format(value, unit)}`;
+    const detail = escapeHTML(`${point.dates}，${label} ${format(value, unit)}`);
     if (bars) {
       const width = Math.min(7, 68 / points.length);
       return `<rect class="plot-bar" x="${position - width / 2}" y="${height}" width="${width}" height="${92 - height}" rx="0.65"><title>${detail}</title></rect>`;
@@ -109,18 +131,18 @@ function chartMarkup(points, metric) {
     const position = display === 1 ? 0 : i === 0 ? 0 : i === display - 1 ? 100 : x(index);
     return `<span style="--x:${position}%">${escapeHTML(points[index].label)}</span>`;
   }).join("");
-  return `<figure class="chart" aria-label="${LABELS[metric]}走勢，單位 ${unit}">
+  return `<figure class="chart" aria-label="${escapeHTML(t("chart_description", { metric: label, unit }))}">
     <div class="chart-axis" aria-hidden="true">${axis}</div>
-    <div class="chart-plot"><svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="${LABELS[metric]}">${grid}${trend}${marks}</svg></div>
+    <div class="chart-plot"><svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="${escapeHTML(label)}">${grid}${trend}${marks}</svg></div>
     <div class="chart-labels">${labels}</div>
   </figure>`;
 }
 
 function exampleEntries(today) {
   return [
-    { days: 3, category: "巡園觀察", zone: "山腳 A 區", crop: "柑橘", note: "雨後巡園，坡腳較濕。下次巡查再確認排水口。" },
-    { days: 12, category: "採收", zone: "向陽 B 區", crop: "甜柿", note: "開始記錄第一批採收，較晚成熟的區塊留待下次巡園。" },
-    { days: 26, category: "田間作業", zone: "山腳 A 區", crop: "梨", note: "清理落枝，記下需要補強的棚架位置。" },
+    { days: 3, category: "巡園觀察", zone: "demo_zone_a", crop: "demo_citrus", note: "demo_note_rain" },
+    { days: 12, category: "採收", zone: "demo_zone_b", crop: "demo_persimmon", note: "demo_note_harvest" },
+    { days: 26, category: "田間作業", zone: "demo_zone_a", crop: "demo_pear", note: "demo_note_work" },
   ].map(({ days, ...entry }, index) => ({ ...entry, id: `example-${index}`, date: shiftDays(today, -days) }));
 }
 
@@ -128,7 +150,7 @@ function validEntry(entry, today) {
   return entry && typeof entry.id === "string" && /^[a-zA-Z0-9_-]{1,80}$/.test(entry.id)
     && typeof entry.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(entry.date)
     && numeric(midnight(entry.date)) && iso(midnight(entry.date)) === entry.date && entry.date <= today
-    && CATEGORIES.includes(entry.category)
+    && typeof entry.category === "string" && Object.hasOwn(CATEGORIES, entry.category)
     && [[entry.zone, 40], [entry.crop, 40], [entry.note, 1200]].every(([value, limit]) => (
       typeof value === "string" && value.trim().length > 0 && value.length <= limit
     ))
@@ -139,7 +161,7 @@ function validEntry(entry, today) {
 function readJournal(today) {
   const entries = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
   if (!Array.isArray(entries) || !entries.every(entry => validEntry(entry, today))) {
-    throw new Error("無法讀取本機日誌");
+    throw new Error("journal_unavailable");
   }
   return entries;
 }
@@ -151,7 +173,7 @@ function saveJournal(entries) {
 async function photoData(file) {
   if (!file?.size) return "";
   if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size > 15 * 1024 * 1024) {
-    throw new Error("請挑選小於 15 MB 的 JPEG、PNG 或 WebP 照片。");
+    throw new Error("photo_type_error");
   }
   let image;
   try {
@@ -166,7 +188,7 @@ async function photoData(file) {
     context.drawImage(image, 0, 0, canvas.width, canvas.height);
     return canvas.toDataURL("image/jpeg", 0.74);
   } catch {
-    throw new Error("這張照片無法讀取，請重新挑選。");
+    throw new Error("photo_read_error");
   } finally {
     image?.close();
   }
@@ -177,11 +199,20 @@ export default function mount({ parentElement, data }) {
   if (!root || !Array.isArray(data)) return undefined;
   const get = selector => root.querySelector(selector);
   const all = selector => [...root.querySelectorAll(selector)];
-  const [today, observations, hero] = data;
+  const [today, observations, hero, messages] = data;
+  const preferences = readPreferences();
+  const t = (key, values = {}) => {
+    const variants = messages[key];
+    const message = variants?.[LOCALES[preferences.language].column] ?? variants?.[0] ?? key;
+    return message.replace(/\{(\w+)\}/g, (placeholder, name) => values[name] ?? placeholder);
+  };
+  const e = (key, values) => escapeHTML(t(key, values));
   const weather = observations.map(([date, mean, high, low, rain]) => ({ date, mean, high, low, rain }));
   const weatherByDate = new Map(weather.map(row => [row.date, row]));
   const controller = new AbortController();
   const on = (target, type, handler) => target.addEventListener(type, handler, { signal: controller.signal });
+  const language = get("#language-select");
+  const textSize = get("#text-size-select");
   const season = get("#season");
   const zone = get("#zone-filter");
   const crop = get("#crop-filter");
@@ -198,11 +229,39 @@ export default function mount({ parentElement, data }) {
   let noticeTimer;
 
   if (hero?.startsWith("data:image/webp;base64,")) root.style.setProperty("--hero-image", `url(${hero})`);
-  get("#month-options").innerHTML = Array.from({ length: 12 }, (_, index) => (
-    `<option value="${index + 1}">每年 ${index + 1} 月</option>`
-  )).join("");
   field("date").max = today;
   field("date").min = "1900-01-01";
+  language.value = preferences.language;
+  textSize.value = preferences.textSize;
+
+  function applyLanguage() {
+    root.lang = LOCALES[preferences.language].tag;
+    if (parentElement === document) {
+      document.documentElement.lang = root.lang;
+      document.title = `${get("#orchard-title").textContent}｜${t("subtitle")}`;
+    }
+    for (const element of all("[data-i18n]")) element.textContent = t(element.dataset.i18n);
+    for (const [marker, attribute] of [["aria", "aria-label"], ["label", "label"], ["placeholder", "placeholder"]]) {
+      for (const element of all(`[data-i18n-${marker}]`)) {
+        element.setAttribute(attribute, t(element.getAttribute(`data-i18n-${marker}`)));
+      }
+    }
+    const selected = season.value;
+    get("#month-options").replaceChildren(...Array.from({ length: 12 }, (_, index) => (
+      new Option(t("month_option", { month: index + 1 }), index + 1)
+    )));
+    if (selected) season.value = selected;
+  }
+
+  function applyTextSize() {
+    root.style.setProperty("--text-scale", preferences.textSize / 100);
+    root.dataset.textSize = preferences.textSize;
+  }
+
+  function savePreferences() {
+    try { localStorage.setItem(PREFERENCES_KEY, JSON.stringify(preferences)); }
+    catch { notify(t("preferences_unavailable")); }
+  }
 
   function notify(text) {
     const notice = get("#orchard-notice");
@@ -213,7 +272,7 @@ export default function mount({ parentElement, data }) {
   }
 
   try { entries = readJournal(today); }
-  catch { notify("目前無法讀取瀏覽器的日誌儲存空間。"); }
+  catch { notify(t("journal_unavailable")); }
   examples = entries.length === 0;
 
   function optionsFor(key) {
@@ -223,17 +282,18 @@ export default function mount({ parentElement, data }) {
 
   function refreshFilter(select, key, initial) {
     const current = select.value;
-    select.replaceChildren(new Option(initial, ""), ...optionsFor(key).map(value => new Option(value, value)));
+    const demo = examples && !entries.length;
+    select.replaceChildren(new Option(initial, ""), ...optionsFor(key).map(value => new Option(demo ? t(value) : value, value)));
     if ([...select.options].some(option => option.value === current)) select.value = current;
   }
 
   function showSnapshot() {
     const latest = weather.findLast(row => row.date <= today && numeric(row.mean));
     get("#weather-snapshot").innerHTML = latest ? `
-      <div class="snapshot-meta"><span>東勢站｜最近日觀測</span><time datetime="${latest.date}">${escapeHTML(latest.date)}</time></div>
-      <div class="snapshot-value">${format(latest.mean)} <span>°C 日均溫</span></div>
-      <p class="snapshot-context">最低 ${format(latest.low, "°C")} · 最高 ${format(latest.high, "°C")}<br>降雨 ${format(latest.rain, "mm")}</p>`
-      : '<div class="snapshot-meta">東勢站｜日觀測</div><p class="snapshot-context">目前沒有可用觀測。</p>';
+      <div class="snapshot-meta"><span>${e("station_latest")}</span><time datetime="${latest.date}">${escapeHTML(latest.date)}</time></div>
+      <div class="snapshot-value">${format(latest.mean)} <span>°C ${e("daily_mean")}</span></div>
+      <p class="snapshot-context">${e("low")} ${format(latest.low, "°C")} · ${e("high")} ${format(latest.high, "°C")}<br>${e("rainfall")} ${format(latest.rain, "mm")}</p>`
+      : `<div class="snapshot-meta">${e("station_daily")}</div><p class="snapshot-context">${e("no_weather")}</p>`;
   }
 
   function paintEntries(range, simply) {
@@ -244,64 +304,66 @@ export default function mount({ parentElement, data }) {
       .sort((a, b) => b.date.localeCompare(a.date));
     const toggle = get("#toggle-examples");
     toggle.hidden = entries.length > 0;
-    toggle.textContent = isExample ? "關閉示範" : "查看示範";
-    get("#journal-summary").textContent = `${simply} · ${isExample ? "示範日誌" : "我的日誌"} ${filtered.length} 筆`;
+    toggle.textContent = t(isExample ? "hide_demo" : "show_demo");
+    get("#journal-summary").textContent = `${simply} · ${t(isExample ? "demo_count" : "journal_count", { count: filtered.length })}`;
     const list = get("#journal-entries");
     if (!filtered.length) {
-      list.innerHTML = `<div class="empty"><p>${entries.length || isExample ? "所選日期與條件中沒有紀錄。" : "巡園時，先記下你的第一筆觀察。"}</p>
-        <button class="button primary" type="button" data-add>新增觀察</button></div>`;
+      list.innerHTML = `<div class="empty"><p>${e(entries.length || isExample ? "no_records" : "start_records")}</p>
+        <button class="button primary" type="button" data-add>${e("add")}</button></div>`;
       return;
     }
 
     list.innerHTML = `<ol class="entry-list">${filtered.slice(0, limit).map(entry => {
       const observation = weatherByDate.get(entry.date);
       const dayWeather = observation
-        ? `東勢站　最低 ${format(observation.low, "°C")} · 最高 ${format(observation.high, "°C")} · 降雨 ${format(observation.rain, "mm")}`
-        : "當日氣象尚無可用觀測";
+        ? `${e("station")}　${e("low")} ${format(observation.low, "°C")} · ${e("high")} ${format(observation.high, "°C")} · ${e("rainfall")} ${format(observation.rain, "mm")}`
+        : e("no_weather_day");
+      const entryText = key => isExample ? e(entry[key]) : escapeHTML(entry[key]);
       return `<li class="entry"><div class="entry-head"><time datetime="${entry.date}">${entry.date}</time>
-        <span class="entry-category">${escapeHTML(entry.category)}</span><strong>${escapeHTML(entry.zone)} · ${escapeHTML(entry.crop)}</strong>
-        ${isExample ? "" : `<button class="entry-edit" type="button" data-edit="${escapeHTML(entry.id)}">編輯</button>`}</div>
-        <p class="entry-text">${escapeHTML(entry.note)}</p><p class="entry-weather">${dayWeather}</p>
-        ${entry.photo ? `<img class="entry-photo" src="${escapeHTML(entry.photo)}" loading="lazy" alt="果園觀察照片">` : ""}</li>`;
-    }).join("")}</ol>${filtered.length > limit ? '<button class="button subtle" id="more-entries" type="button">顯示更多紀錄</button>' : ""}`;
+        <span class="entry-category">${e(CATEGORIES[entry.category])}</span><strong>${entryText("zone")} · ${entryText("crop")}</strong>
+        ${isExample ? "" : `<button class="entry-edit" type="button" data-edit="${escapeHTML(entry.id)}">${e("edit")}</button>`}</div>
+        <p class="entry-text">${entryText("note")}</p><p class="entry-weather">${dayWeather}</p>
+        ${entry.photo ? `<img class="entry-photo" src="${escapeHTML(entry.photo)}" loading="lazy" alt="${e("photo_alt")}">` : ""}</li>`;
+    }).join("")}</ol>${filtered.length > limit ? `<button class="button subtle" id="more-entries" type="button">${e("more")}</button>` : ""}`;
   }
 
   function paintWeather(rows, buckets, context, byWeek) {
-    const unit = byWeek ? "每週" : "每年";
-    get("#context-period").textContent = `${context} · ${unit}平均（°C）`;
-    get("#context-chart").innerHTML = chartMarkup(buckets, "mean");
+    const interval = t(byWeek ? "weekly" : "yearly");
+    get("#context-period").textContent = `${context} · ${interval}${t("average")}（°C）`;
+    get("#context-chart").innerHTML = chartMarkup(buckets, "mean", t);
     if (page !== "weather") return;
 
     const stats = statistics(rows);
     const latest = rows.at(-1)?.date;
-    get("#weather-period").textContent = `${context} · ${latest ? `觀測至 ${latest}` : "無可用觀測"}`;
-    get("#temperature-unit").textContent = `${unit}${LABELS[tempMetric.value]}（°C）`;
-    get("#rain-unit").textContent = `${unit}實測加總（mm）`;
+    get("#weather-period").textContent = `${context} · ${latest ? t("observed_until", { date: latest }) : t("no_weather_period")}`;
+    get("#temperature-unit").textContent = `${interval}${t(tempMetric.value)}（°C）`;
+    get("#rain-unit").textContent = `${interval}${t("actual_sum")}（mm）`;
     get("#weather-metrics").innerHTML = ["mean", "dtr", "rain"].map(key => {
       const unit = key === "rain" ? "mm" : "°C";
-      return `<div class="glass metric"><p>${LABELS[key]}</p><strong>${format(stats[key])} <span>${unit}</span></strong><p class="muted">${stats[`${key}Days`]} 日有效觀測</p></div>`;
+      return `<div class="glass metric"><p>${e(key)}</p><strong>${format(stats[key])} <span>${unit}</span></strong><p class="muted">${e("valid_days", { count: stats[`${key}Days`] })}</p></div>`;
     }).join("");
-    get("#temperature-chart").innerHTML = chartMarkup(buckets, tempMetric.value);
-    get("#rain-chart").innerHTML = chartMarkup(buckets, "rain");
+    get("#temperature-chart").innerHTML = chartMarkup(buckets, tempMetric.value, t);
+    get("#rain-chart").innerHTML = chartMarkup(buckets, "rain", t);
     get("#weather-table").innerHTML = buckets.length ? `<div class="table-wrap"><table>
-      <thead><tr><th>觀測日期</th><th>均溫</th><th>日夜溫差</th><th>雨量</th></tr></thead><tbody>
-      ${buckets.map(bucket => `<tr><td>${escapeHTML(bucket.dates)}</td><td>${format(bucket.mean, "°C")}（${bucket.meanDays} 日）</td>
-        <td>${format(bucket.dtr, "°C")}（${bucket.dtrDays} 日）</td><td>${format(bucket.rain, "mm")}（${bucket.rainDays} 日）</td></tr>`).join("")}
-      </tbody></table></div><p class="muted">括號內為有效觀測日數。部分期間及缺測日會影響累積雨量比較。</p>`
-      : '<p class="muted">所選期間無可用觀測。</p>';
+      <thead><tr><th>${e("observation_date")}</th><th>${e("mean_short")}</th><th>${e("short_dtr")}</th><th>${e("rain_short")}</th></tr></thead><tbody>
+      ${buckets.map(bucket => `<tr><td>${escapeHTML(bucket.dates)}</td><td>${format(bucket.mean, "°C")}（${e("day_count", { count: bucket.meanDays })}）</td>
+        <td>${format(bucket.dtr, "°C")}（${e("day_count", { count: bucket.dtrDays })}）</td><td>${format(bucket.rain, "mm")}（${e("day_count", { count: bucket.rainDays })}）</td></tr>`).join("")}
+      </tbody></table></div><p class="muted">${e("table_note")}</p>`
+      : `<p class="muted">${e("no_weather_period")}</p>`;
   }
 
   function render() {
     const period = get('input[name="period"]:checked').value;
     const byWeek = period === "months";
     const range = rangeFor(period, today);
-    const context = `${byWeek ? "近 4 個月" : `${range.start.slice(0, 4)}–${range.end.slice(0, 4)} 年`}${season.value === "all" ? "" : ` · ${season.selectedOptions[0].textContent}`}`;
+    const rangeLabel = byWeek ? t("recent_months") : t("year_range", { start: range.start.slice(0, 4), end: range.end.slice(0, 4) });
+    const context = `${rangeLabel}${season.value === "all" ? "" : ` · ${season.selectedOptions[0].textContent}`}`;
     get("#journal-page").hidden = page !== "journal";
     get("#weather-page").hidden = page !== "weather";
     all(".diary-filter").forEach(label => { label.hidden = page !== "journal"; });
     all(".pages button").forEach(button => button.setAttribute("aria-pressed", String(page === button.dataset.page)));
-    refreshFilter(zone, "zone", "所有區塊");
-    refreshFilter(crop, "crop", "所有作物");
+    refreshFilter(zone, "zone", t("all_zones"));
+    refreshFilter(crop, "crop", t("all_crops"));
     paintEntries(range, context);
     const rows = weather.filter(row => inRange(row.date, range, season.value));
     paintWeather(rows, weatherBuckets(rows, byWeek), context, byWeek);
@@ -321,7 +383,7 @@ export default function mount({ parentElement, data }) {
       const values = [...new Set(entries.map(entry => entry[fieldName]))];
       get(listId).replaceChildren(...values.map(value => new Option(value, value)));
     }
-    get("#entry-title").textContent = entry ? "編輯觀察" : "新增觀察";
+    get("#entry-title").textContent = t(entry ? "edit_entry" : "add");
     dialog.showModal();
   }
 
@@ -346,6 +408,19 @@ export default function mount({ parentElement, data }) {
     }
   });
 
+  on(language, "change", () => {
+    preferences.language = language.value;
+    applyLanguage();
+    showSnapshot();
+    render();
+    savePreferences();
+  });
+  on(textSize, "change", () => {
+    preferences.textSize = Number(textSize.value);
+    applyTextSize();
+    savePreferences();
+  });
+
   const submit = get('#entry-form button[type="submit"]');
   on(dialog, "cancel", event => { if (submit.disabled) event.preventDefault(); });
   on(form, "submit", async event => {
@@ -362,7 +437,7 @@ export default function mount({ parentElement, data }) {
       const latest = readJournal(today);
       const previous = latest.find(item => item.id === id);
       if (!entry.photo) entry.photo = previous?.photo || "";
-      if (!validEntry(entry, today)) throw new Error("請確認日期，以及區塊、作物和觀察內容都已填寫。");
+      if (!validEntry(entry, today)) throw new Error("entry_invalid");
       const next = [entry, ...latest.filter(item => item.id !== id)];
       saveJournal(next);
       entries = next;
@@ -375,10 +450,10 @@ export default function mount({ parentElement, data }) {
       get(`input[name="period"][value="${visiblePeriod}"]`).checked = true;
       render();
       dialog.close();
-      notify("觀察已儲存到此瀏覽器。");
+      notify(t("entry_saved"));
     } catch (error) {
-      message.textContent = error.name === "QuotaExceededError" ? "瀏覽器空間不足，請先下載備份或改用較小的照片。"
-        : error instanceof DOMException ? "目前無法使用瀏覽器儲存空間。" : error.message;
+      const errorKey = error.name === "QuotaExceededError" ? "quota_error" : error.message;
+      message.textContent = t(Object.hasOwn(messages, errorKey) ? errorKey : "storage_unavailable");
     } finally {
       submit.disabled = false;
     }
@@ -398,10 +473,10 @@ export default function mount({ parentElement, data }) {
     const file = event.target.files[0];
     if (!file) return;
     try {
-      if (file.size > 8 * 1024 * 1024) throw new Error("備份檔案超過 8 MB。");
+      if (file.size > 8 * 1024 * 1024) throw new Error("Backup exceeds 8 MB");
       const backup = JSON.parse(await file.text());
       if (backup?.version !== 1 || !Array.isArray(backup.entries)
-        || !backup.entries.every(entry => validEntry(entry, today))) throw new Error("備份格式不符。");
+        || !backup.entries.every(entry => validEntry(entry, today))) throw new Error("Invalid backup format");
       const merged = new Map(readJournal(today).map(entry => [entry.id, entry]));
       const before = merged.size;
       for (const entry of backup.entries) if (!merged.has(entry.id)) merged.set(entry.id, entry);
@@ -410,9 +485,9 @@ export default function mount({ parentElement, data }) {
       entries = next;
       examples = false;
       render();
-      notify(`已匯入 ${entries.length - before} 筆觀察。`);
+      notify(t("backup_imported", { count: entries.length - before }));
     } catch {
-      notify("備份匯入失敗，請檢查檔案內容與瀏覽器儲存空間。");
+      notify(t("backup_error"));
     } finally {
       event.target.value = "";
     }
@@ -421,8 +496,10 @@ export default function mount({ parentElement, data }) {
   on(window, "storage", event => {
     if (event.key !== STORAGE_KEY && event.key !== null) return;
     try { entries = readJournal(today); render(); }
-    catch { notify("無法讀取其他分頁寫入的日誌。"); }
+    catch { notify(t("journal_other_tab_error")); }
   });
+  applyLanguage();
+  applyTextSize();
   showSnapshot();
   render();
   return () => {
