@@ -1,0 +1,247 @@
+body { margin: 0; background: #ecf2e9; }
+#orchard-journal { --hero-image: url("./orchard-morning.webp"); }
+
+.orchard-app {
+  color-scheme: light;
+  --ink: #1b2e26;
+  --muted: #4a6055;
+  --green: #205d46;
+  --border: rgba(255, 255, 255, .88);
+  --rule: rgba(38, 79, 59, .13);
+  --glass: rgba(255, 255, 252, .69);
+  --shadow: 0 15px 42px rgba(48, 78, 60, .10), inset 0 1px 0 white;
+  color: var(--ink);
+  background: radial-gradient(ellipse at 10% 1%, #f6e7cc 0, transparent 38%),
+    radial-gradient(ellipse at 96% 18%, #c7e5df 0, transparent 42%), linear-gradient(#e3eee1, #f6f5ec);
+  min-height: 100vh;
+  font: 16px/1.55 -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+  padding: clamp(12px, 3vw, 32px) clamp(12px, 4vw, 48px) 26px;
+}
+
+.orchard-app *, .orchard-app *::before, .orchard-app *::after { box-sizing: border-box; }
+.orchard-app [hidden] { display: none !important; }
+.orchard-app :is(h1, h2, h3, p, figure, fieldset) { margin: 0; }
+.orchard-app :is(button, input, textarea, select) { font: inherit; color: inherit; }
+.orchard-app button { cursor: pointer; }
+.orchard-app button:disabled { cursor: wait; opacity: .62; }
+.orchard-app :focus-visible { outline: 3px solid #08785a; outline-offset: 3px; }
+.orchard-app .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.orchard-app .shell { max-width: 1230px; margin: 0 auto; }
+.orchard-app .glass {
+  background: var(--glass);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  -webkit-backdrop-filter: blur(22px) saturate(140%);
+  backdrop-filter: blur(22px) saturate(140%);
+}
+
+.orchard-app .topbar {
+  position: relative;
+  z-index: 1;
+  border-radius: 22px;
+  min-height: 65px;
+  padding: 9px 14px;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.orchard-app .brand { display: flex; align-items: center; gap: 9px; font-weight: 760; letter-spacing: .02em; white-space: nowrap; }
+.orchard-app .brand-detail { font-size: 13px; color: var(--muted); font-weight: 550; margin-left: 7px; }
+.orchard-app .brand-mark {
+  display: grid; place-items: center;
+  width: 35px; height: 35px; border-radius: 12px; flex: 0 0 auto;
+  background: linear-gradient(145deg, #a7c680, #2d7654);
+  box-shadow: inset 0 1px 2px #ffffffaa, 0 3px 8px #34775532;
+}
+.orchard-app .brand-mark::before {
+  content: ""; width: 18px; height: 12px; border-radius: 14px 1px 14px 1px;
+  background: linear-gradient(160deg, #fffbe4 49%, #a3c581 51%, #fffbe4 57%);
+  transform: rotate(-25deg);
+}
+.orchard-app .add-entry { justify-self: end; }
+.orchard-app .button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 3px;
+  border-radius: 999px; min-height: 42px; padding: 7px 15px; text-align: center;
+  border: 1px solid rgba(52, 91, 69, .17); font-size: 14px; font-weight: 690;
+  white-space: nowrap; text-decoration: none;
+}
+.orchard-app .primary { background: linear-gradient(150deg, #388364, #20543f 74%); color: white; border-color: #286148; box-shadow: inset 0 1px 1px #ffffff55, 0 3px 9px #28614828; }
+.orchard-app .primary:hover { background: #25654b; }
+.orchard-app .subtle { background: #ffffff85; color: #205541; }
+.orchard-app .subtle:hover { background: #fff; }
+.orchard-app .pill {
+  display: inline-flex; align-items: center; gap: 2px; border-radius: 999px; padding: 3px;
+  background: #36594314; border: 1px solid #ffffffbc; box-shadow: inset 0 1px 3px #1a432219;
+}
+.orchard-app .pill button, .orchard-app .pill label span {
+  border-radius: 999px; border: 1px solid transparent; background: transparent; color: #375549;
+  font-size: 14px; font-weight: 645; padding: 6px 13px; display: block; min-height: 35px; white-space: nowrap;
+}
+.orchard-app .pill :is(button[aria-pressed="true"], input:checked + span) {
+  background: linear-gradient(#fff, #f7fbf3d9); border-color: #fff; color: #1b513c;
+  box-shadow: 0 2px 6px #1f52332a, inset 0 1px 0 #fff;
+}
+.orchard-app .pill label { position: relative; cursor: pointer; }
+.orchard-app .pill label input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.orchard-app .pill label input:focus-visible + span { outline: 3px solid #08785a; outline-offset: 2px; }
+
+.orchard-app .hero {
+  position: relative; isolation: isolate; overflow: hidden;
+  min-height: clamp(238px, 27vw, 318px); border-radius: 30px; padding: clamp(20px, 4.6vw, 54px);
+  display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(245px, .65fr); align-items: end; gap: 22px;
+  color: #fffdf2; border: 1px solid #fffdf1d0;
+  background-image: linear-gradient(92deg, #142d26e8 1%, #1b382aa8 44%, #233c3060 75%),
+    var(--hero-image, linear-gradient(165deg, #e5c69f 1%, #82a294 33%, #6b9756 57%, #315c3d 95%));
+  background-position: 50% 52%; background-size: cover;
+  box-shadow: 0 13px 32px #35544433, inset 0 0 0 1px #ffffff2b;
+}
+.orchard-app .hero-copy { align-self: end; }
+.orchard-app .location { color: #edf6d5; display: flex; gap: 9px; align-items: center; font-size: 14px; font-weight: 700; letter-spacing: .14em; }
+.orchard-app .location span { width: 8px; height: 8px; border-radius: 50%; background: #c5d68a; box-shadow: 0 0 0 3px #eef4bf28; }
+.orchard-app .hero h1 { font-size: clamp(29px, 4.7vw, 56px); font-weight: 780; line-height: 1.16; letter-spacing: .015em; margin: 8px 0 10px; }
+.orchard-app .hero-copy > p:last-child { max-width: 29em; color: #f3f4e6; font-size: clamp(15px, 1.7vw, 18px); }
+.orchard-app .weather-snapshot {
+  padding: 15px 18px; border: 1px solid #ffffffb2; border-radius: 21px; align-self: end;
+  color: #1a352a; background: linear-gradient(150deg, #ffffffe0, #e3efe4c7);
+  -webkit-backdrop-filter: blur(20px) saturate(148%); backdrop-filter: blur(20px) saturate(148%);
+  box-shadow: inset 0 1px 0 #fff, 0 12px 25px #10292129;
+}
+.orchard-app .snapshot-meta { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 10px; font-size: 13px; color: #38554a; font-weight: 620; }
+.orchard-app .snapshot-value { margin: 4px 0 0; font-weight: 790; font-size: 32px; line-height: 1.18; font-variant-numeric: tabular-nums; }
+.orchard-app .snapshot-value span { font-size: 17px; font-weight: 680; }
+.orchard-app .snapshot-context { margin-top: 4px; font-size: 14px; color: #355247; }
+
+.orchard-app .filters {
+  margin: 16px 0; border-radius: 21px; padding: 12px 16px;
+  display: flex; flex-wrap: wrap; align-items: end; gap: 9px 14px;
+}
+.orchard-app .period-control { min-width: 0; border: 0; padding: 0; }
+.orchard-app .period-control legend, .orchard-app .select-field { font-size: 13px; font-weight: 690; color: #39564a; }
+.orchard-app .period-control legend { padding: 0; margin-bottom: 4px; }
+.orchard-app .select-field { display: grid; gap: 4px; min-width: 115px; }
+.orchard-app :is(select, input:not([type="radio"]), textarea) {
+  min-height: 40px; min-width: 0; border: 1px solid #a5b9ac;
+  border-radius: 11px; padding: 6px 10px; background: #fcfffad9; color: var(--ink);
+}
+.orchard-app select {
+  appearance: none; padding-right: 29px; width: 100%; font-size: 14px;
+  background-image: linear-gradient(45deg, transparent 50%, #3d6451 50%), linear-gradient(135deg, #3d6451 50%, transparent 50%);
+  background-position: calc(100% - 14px) 50%, calc(100% - 9px) 50%; background-size: 5px 5px; background-repeat: no-repeat;
+}
+.orchard-app :is(.select-field, .period-control) :is(select,.pill) { margin-top: 0; }
+
+.orchard-app .journal-grid, .orchard-app .weather-grid { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, .88fr); gap: 16px; align-items: start; }
+.orchard-app .card { border-radius: 23px; padding: clamp(15px, 2.1vw, 24px); min-width: 0; }
+.orchard-app .card-heading { display: flex; align-items: start; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.orchard-app :is(h2, h3) { font-weight: 760; line-height: 1.27; }
+.orchard-app h2 { font-size: 23px; }
+.orchard-app h3 { font-size: 19px; }
+.orchard-app .muted { color: var(--muted); font-size: 13px; margin-top: 5px; }
+.orchard-app .card-note { border-top: 1px solid var(--rule); margin-top: 14px; padding-top: 9px; }
+.orchard-app .entry-list { margin: 0; padding: 0; list-style: none; }
+.orchard-app .entry { position: relative; padding: 11px 0 12px 17px; border-top: 1px solid var(--rule); }
+.orchard-app .entry::before { content: ""; position: absolute; top: 21px; left: 1px; width: 7px; height: 7px; border-radius: 50%; background: #629374; }
+.orchard-app .entry-head { display: flex; align-items: center; gap: 6px 9px; flex-wrap: wrap; margin-bottom: 3px; }
+.orchard-app .entry-head time { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.orchard-app .entry-head strong { font-size: 14px; }
+.orchard-app .entry-category { border-radius: 999px; padding: 1px 8px; background: #e1eddc; color: #315943; font-size: 12px; font-weight: 690; }
+.orchard-app .entry-text { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 16px; }
+.orchard-app .entry-weather { font-size: 13px; color: var(--muted); margin-top: 3px; }
+.orchard-app .entry-photo { display: block; margin-top: 8px; max-width: min(100%, 300px); max-height: 225px; object-fit: contain; border-radius: 11px; }
+.orchard-app .entry-edit { background: transparent; border: 0; padding: 3px 6px; min-height: 32px; margin-left: auto; border-radius: 6px; color: var(--green); font-size: 13px; font-weight: 690; }
+.orchard-app .entry-edit:hover { background: #dceadf; }
+.orchard-app .empty { padding: 24px 0; text-align: center; border-top: 1px dashed var(--rule); color: var(--muted); }
+.orchard-app .empty .button { margin-top: 12px; }
+.orchard-app #more-entries { margin-top: 9px; }
+
+.orchard-app .chart {
+  padding-top: 8px; display: grid; grid-template-columns: 41px minmax(0, 1fr); gap: 5px 2px;
+  font-variant-numeric: tabular-nums;
+}
+.orchard-app .chart-axis, .orchard-app .chart-plot { position: relative; min-width: 0; height: clamp(140px, 20vw, 204px); }
+.orchard-app .chart-axis span { position: absolute; right: 6px; top: var(--y); transform: translateY(-50%); font-size: 12px; color: var(--muted); }
+.orchard-app .chart-plot svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.orchard-app .plot-grid { stroke: var(--rule); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.orchard-app .plot-line { fill: none; stroke: #32785a; stroke-width: 2.5; vector-effect: non-scaling-stroke; stroke-linecap: round; stroke-linejoin: round; }
+.orchard-app .plot-fill { fill: #5caa7752; }
+.orchard-app .plot-dot { fill: #2c7757; stroke: #f9fcf5; stroke-width: 1.5; }
+.orchard-app .plot-bar { fill: #639eab; }
+.orchard-app .chart-labels { grid-column: 2; height: 19px; position: relative; }
+.orchard-app .chart-labels span { position: absolute; left: var(--x); transform: translateX(-50%); white-space: nowrap; font-size: 12px; color: var(--muted); }
+.orchard-app .chart-labels span:first-child { transform: none; }
+.orchard-app .chart-labels span:last-child { transform: translateX(-100%); }
+.orchard-app .weather-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 14px; margin: 14px 2px 12px; }
+.orchard-app .metric-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+.orchard-app .metric { padding: 13px 16px; border-radius: 17px; }
+.orchard-app .metric p:first-child { font-size: 14px; font-weight: 690; color: var(--muted); }
+.orchard-app .metric strong { font-size: 26px; font-weight: 760; font-variant-numeric: tabular-nums; }
+.orchard-app .metric strong span { font-size: 15px; }
+.orchard-app .reading-details { margin-top: 14px; }
+.orchard-app summary { cursor: pointer; font-size: 14px; font-weight: 700; color: #285641; }
+.orchard-app .table-wrap { overflow-x: auto; margin-top: 8px; }
+.orchard-app table { border-collapse: collapse; width: 100%; text-align: left; font-size: 14px; }
+.orchard-app :is(th, td) { padding: 6px 10px 6px 0; border-bottom: 1px solid var(--rule); white-space: nowrap; }
+
+.orchard-app .footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px 18px; margin: 19px 3px 0; color: var(--muted); font-size: 13px; }
+.orchard-app .footer a { color: #215541; text-underline-offset: 3px; }
+.orchard-app .backup p { max-width: 300px; margin: 6px 0; }
+.orchard-app .backup-actions { display: flex; gap: 6px; }
+.orchard-app .backup-import { position: relative; overflow: hidden; }
+.orchard-app .backup-import input { opacity: 0; position: absolute; inset: 0; cursor: pointer; }
+.orchard-app .backup-import:focus-within { outline: 3px solid #08785a; outline-offset: 3px; }
+.orchard-app .entry-dialog {
+  border: 1px solid white; width: min(calc(100% - 24px), 580px); max-height: 90vh; overflow: auto;
+  padding: clamp(15px, 3.4vw, 26px); color: var(--ink); background: #f7fcf3f2;
+  -webkit-backdrop-filter: blur(22px); backdrop-filter: blur(22px);
+  border-radius: 24px; box-shadow: 0 24px 85px #132b2870, inset 0 1px 0 white;
+}
+.orchard-app .entry-dialog::backdrop { background: #122c2366; -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+.orchard-app .entry-dialog form, .orchard-app .entry-dialog label { display: grid; gap: 5px; }
+.orchard-app .entry-dialog form { gap: 13px; }
+.orchard-app .entry-dialog label { min-width: 0; font-weight: 680; font-size: 14px; }
+.orchard-app .entry-dialog :is(input, textarea, select) { font-size: 16px; font-weight: 400; width: 100%; }
+.orchard-app .entry-dialog textarea { resize: vertical; }
+.orchard-app .dialog-top { align-items: center; margin: 0; }
+.orchard-app .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px 12px; }
+.orchard-app .dialog-footer { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+.orchard-app .form-message { color: #902d22; font-size: 14px; }
+.orchard-app .form-message:empty { display: none; }
+.orchard-app .notice {
+  position: fixed; bottom: 16px; right: 16px; z-index: 20; max-width: calc(100vw - 32px);
+  border-radius: 14px; color: white; background: #20543f; padding: 10px 15px; box-shadow: 0 5px 20px #132b2855;
+}
+
+@media (max-width: 760px) {
+  .orchard-app .journal-grid, .orchard-app .weather-grid { grid-template-columns: minmax(0, 1fr); }
+  .orchard-app .brand-detail { display: none; }
+  .orchard-app .hero { padding: 24px 20px; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .orchard-app .weather-snapshot { justify-self: start; min-width: min(245px, 100%); }
+  .orchard-app .chart-axis, .orchard-app .chart-plot { height: clamp(136px, 30vw, 195px); }
+}
+@media (max-width: 520px) {
+  .orchard-app .topbar { grid-template-columns: 1fr auto; gap: 7px; border-radius: 17px; }
+  .orchard-app .pages { grid-row: 2; grid-column: 1 / -1; justify-self: stretch; }
+  .orchard-app .pages button { flex: 1 1 0; }
+  .orchard-app .pill button, .orchard-app .pill label span { min-height: 40px; }
+  .orchard-app .hero { border-radius: 22px; }
+  .orchard-app .filters { padding: 9px 10px; gap: 8px; }
+  .orchard-app .filters .select-field { min-width: 86px; flex: 1 1 35%; }
+  .orchard-app .period-control { flex: 1 1 100%; }
+  .orchard-app .periods { width: 100%; }
+  .orchard-app .periods label { flex: 1 1 auto; text-align: center; }
+  .orchard-app .pill label span { padding: 7px 5px; }
+  .orchard-app .metric-grid { gap: 5px; }
+  .orchard-app .metric { padding: 7px; }
+  .orchard-app .metric strong { font-size: 20px; }
+  .orchard-app .metric strong span { font-size: 12px; }
+  .orchard-app .chart-labels span { font-size: 11px; }
+}
+@media (max-width: 365px) {
+  .orchard-app .form-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .orchard-app .glass, .orchard-app .weather-snapshot, .orchard-app .entry-dialog { background: #f9fcf5; backdrop-filter: none; }
+}

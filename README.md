@@ -1,41 +1,47 @@
-# 🌦️ 極端天氣分析系統
+# 東勢果園觀察日誌
 
-> **第七組專題實作**  
-> **開發團隊**：王云暘、許哲睿、蔡秉倫、羅廷恩、歐瑋凡、曾鈺竣、徐婕
+記下不同作物和園區的巡園觀察、開花、農務與採收，回看當時的氣溫和降雨。介面採用毛玻璃材質，桌面和手機都可以使用。
 
----
+## 本機啟動
 
-## 📌 專案背景與解決痛點
-近年來極端氣候與氣候變遷加劇，暖冬、乾旱與短時強降雨等異常天象頻繁打亂果樹生長節奏，傳統「看天吃飯」的經驗已難以應對，導致果農常錯失最佳防護時機。然而，一般氣象預報僅提供未來幾天的天氣概況，缺乏**「今年與歷年同期相比」**的量化基準。
+```powershell
+python -m pip install -r requirements.txt
+python -m streamlit run app.py
+```
 
-為解決此痛點，本系統串接**政府開放資料（中央氣象署 Open Data API）**，自動整合鄰近測站的即時氣象觀測與歷年同期氣候基準，將冷冰冰的氣象數字轉化為直覺的異常預警與果園管理行動建議。
+在瀏覽器開啟 Streamlit 印出的本機網址。第一次進入會顯示有標示的示範日誌，新增個人紀錄後會切換為自己的時間軸。
 
----
+## 日誌與回顧
 
-## ✨ 核心功能與分析指標
+- 一筆紀錄包含日期、果園區塊、作物、類型和內容。可附上一張照片，也可以再編輯。
+- 日誌儲存在目前的瀏覽器。換裝置或主機網址前，使用頁尾的「日誌備份」下載 JSON，再於新位置匯入。匯入會合併紀錄。
+- 可搭配使用「近 4 個月／近 3 年／近 10 年」和季節或月份篩選。近 4 個月的氣象按週彙整，近 3 年與近 10 年從首年 1 月 1 日起按曆年彙整，包含當年度已有觀測的日期。冬季使用各曆年的 1、2、12 月。
+- 均溫採有效日均溫的平均，日夜溫差採有效的每日最高溫減最低溫後再平均。雨量採有效日雨量加總。可在氣象回顧展開表格確認日期和有效天數。
 
-1. **即時與歷年同期自動比對（Month-to-Date 校正）**
-   * 支援臺中東勢、新社、和平（梨山）、霧峰及苗栗卓蘭等主要果園產區測站。
-   * 依據當月經過天數比例動態校正累積雨量基準，避免月初與全月基準比較產生失真。
-2. **三大關鍵農業氣象指標運算**
-   * **月均溫偏差（$\Delta T_{\text{mean}}$）**：評估暖冬效應（休眠不足、花期紊亂）或低溫寒害風險。
-   * **累積雨量異常比（Rainfall Anomaly %）**：辨識乾旱缺水或連續豪雨引發的根系缺氧、裂果與真菌病害。
-   * **日夜溫差（DTR）監測**：掌握果實轉色與糖度累積黃金期，同時防範水分劇烈波動造成的生理裂果。
-3. **果園行動決策建議引擎（Actionable Advisories）**
-   * 依據指標異常等級（正常、注意、警戒），自動生成灌溉、排水清淤、套袋保溫與預防性噴藥等田間管理建議。
+## 氣象來源與更新
 
----
+`data/dongshi_daily_weather.csv` 取自 [中央氣象署 CODiS](https://codis.cwa.gov.tw/StationData) 東勢站（`C0F850`），收錄 2016-11-01 至 2026-11-27 的逐日資料。測站觀測反映測站位置的天氣。沒有公開觀測的日誌日期會顯示缺資料。積冷時數需要逐時溫度，這份逐日資料可用於均溫、溫差和降雨回顧。
 
-## 📂 專案架構
+更新至最近已完成日期會重新查詢最後一筆所在的月份，保留較早的資料。可用 `--start YYYY-MM-DD --end YYYY-MM-DD` 指定範圍。
 
-```text
-Orchard-Microclimate-Analytics/
-├── data/
-│   └── historical_baseline.csv   # 各測站歷年同期月均溫、平均雨量與日夜溫差基準表
-├── src/
-│   ├── fetcher.py                # 串接中央氣象署 O-A0001-001 自動氣象站即時觀測 API
-│   ├── analyzer.py               # 月均溫偏差、累積雨量比與日夜溫差異常分析演算法
-│   └── advisor.py                # 果園田間管理與防護行動決策規則引擎
-├── app.py                        # Streamlit 互動式視覺化儀表板主程式
-├── requirements.txt              # Python 相依套件清單
-└── README.md                     # 專案說明文件
+```powershell
+python scripts/fetch_dongshi_weather.py
+```
+
+## GitHub Pages
+
+GitHub Pages 的發布來源為 `main` 的 `/docs`，會使用同一套日誌介面和東勢逐日氣象資料。修改介面或更新氣象後，請重新產生 `docs/` 並一併推送。
+
+```powershell
+python scripts/build_pages.py
+```
+
+瀏覽器會依網站網址保存日誌。從本機版切換到線上版，可以使用「日誌備份」移轉既有觀察。
+
+## 背景圖
+
+`dashboard/orchard-morning.webp` 以內建 ImageGen 生成並轉為 WebP，作為台灣山城果園的情境圖。
+
+> Use case: photorealistic-natural. Asset type: responsive dashboard hero photo. Create a wide landscape photograph of a quiet hillside fruit orchard in central Taiwan, inspired by the valleys near Dongshi. Rows of lush fruit trees and a faint footpath, layered blue-green ridges with soft morning mist, warm peach-gold early daylight. Composition: panoramic 3:2 crop, orchard in foreground/midground, calm upper-left sky and hill haze to support a translucent title panel there, stronger tree and valley detail on the right. Natural Taiwanese subtropical landscape, understated editorial travel photography, authentic leaf texture and soft atmosphere. No people, buildings, lettering, logos, interfaces, or watermarks.
+
+原專題開發團隊：王云暘、許哲睿、蔡秉倫、羅廷恩、歐瑋凡、曾鈺竣、徐婕。
