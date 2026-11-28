@@ -16,5 +16,9 @@ const [{ default: mount }, weather] = await Promise.all([
   fetch(asset("./weather.json")).then(response => response.ok ? response.json() : []).catch(() => []),
 ]);
 const messages = JSON.parse(document.getElementById("orchard-messages").textContent);
+const share = {
+  url: document.querySelector('link[rel="canonical"]').href,
+  qr: asset("./share-qr.png").href,
+};
 
-mount({ parentElement: document, data: [today, weather, null, messages] });
+mount({ parentElement: document, data: [today, weather, null, messages, share] });

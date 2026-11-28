@@ -216,6 +216,14 @@
 .orchard-app .dialog-top { align-items: center; margin: 0; }
 .orchard-app .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px 12px; }
 .orchard-app .dialog-footer { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+.orchard-app .share-dialog { width: min(calc(100% - 24px), 450px); }
+.orchard-app .share-qr {
+  display: block; width: min(100%, 248px); height: auto; margin: 12px auto;
+  border: 1px solid var(--rule); border-radius: 12px; background: white;
+}
+.orchard-app .share-url { display: block; color: var(--green); overflow-wrap: anywhere; text-underline-offset: 3px; }
+.orchard-app .share-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.orchard-app #share-message:empty { display: none; }
 .orchard-app .form-message { color: #902d22; font-size: calc(0.875rem * var(--text-scale)); }
 .orchard-app .form-message:empty { display: none; }
 .orchard-app .notice {

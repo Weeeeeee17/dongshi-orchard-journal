@@ -4,6 +4,7 @@ import csv
 import hashlib
 import json
 import shutil
+from html import escape
 from pathlib import Path
 
 
@@ -18,8 +19,10 @@ def main():
     fragment = (DASHBOARD / "index.html").read_text(encoding="utf-8")
     messages = json.loads((DASHBOARD / "i18n.json").read_text(encoding="utf-8"))
     messages_markup = json.dumps(messages, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
+    share_url = (DASHBOARD / "share-url.txt").read_text(encoding="utf-8").strip()
+    pages_assets = ("app.mjs", "pages.mjs", "orchard-morning.webp", "share-qr.png")
     digest = hashlib.sha256(WEATHER.read_bytes())
-    for name in ("index.html", "styles.css", "app.mjs", "pages.mjs", "i18n.json", "orchard-morning.webp"):
+    for name in (*pages_assets, "index.html", "styles.css", "i18n.json", "share-url.txt"):
         digest.update((DASHBOARD / name).read_bytes())
     version = digest.hexdigest()[:12]
     (DOCS / "index.html").write_text(
@@ -31,6 +34,7 @@ def main():
   <meta name="theme-color" content="#ecf2e9">
   <meta name="description" content="記下東勢果園的田間觀察，依日期、月份或季節回看東勢測站的氣溫和降雨。">
   <title>山城果記｜東勢果園觀察日誌</title>
+  <link rel="canonical" href="{escape(share_url, quote=True)}">
   <link rel="stylesheet" href="./styles.css?v={version}">
   <script type="application/json" id="orchard-messages">{messages_markup}</script>
   <script type="module" src="./pages.mjs?v={version}"></script>
@@ -45,7 +49,7 @@ def main():
         '#orchard-journal { --hero-image: url("./orchard-morning.webp"); }\n\n' + style,
         encoding="utf-8", newline="\n",
     )
-    for name in ("app.mjs", "pages.mjs", "orchard-morning.webp"):
+    for name in pages_assets:
         shutil.copyfile(DASHBOARD / name, DOCS / name)
 
     with WEATHER.open(encoding="utf-8", newline="") as file:

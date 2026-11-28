@@ -199,7 +199,7 @@ export default function mount({ parentElement, data }) {
   if (!root || !Array.isArray(data)) return undefined;
   const get = selector => root.querySelector(selector);
   const all = selector => [...root.querySelectorAll(selector)];
-  const [today, observations, hero, messages] = data;
+  const [today, observations, hero, messages, share] = data;
   const preferences = readPreferences();
   const t = (key, values = {}) => {
     const variants = messages[key];
@@ -218,6 +218,7 @@ export default function mount({ parentElement, data }) {
   const crop = get("#crop-filter");
   const tempMetric = get("#temperature-metric");
   const dialog = get("#entry-dialog");
+  const shareDialog = get("#share-dialog");
   const form = get("#entry-form");
   const message = get("#form-message");
   const field = name => form.elements.namedItem(name);
@@ -241,7 +242,7 @@ export default function mount({ parentElement, data }) {
       document.title = `${get("#orchard-title").textContent}｜${t("subtitle")}`;
     }
     for (const element of all("[data-i18n]")) element.textContent = t(element.dataset.i18n);
-    for (const [marker, attribute] of [["aria", "aria-label"], ["label", "label"], ["placeholder", "placeholder"]]) {
+    for (const [marker, attribute] of [["aria", "aria-label"], ["label", "label"], ["placeholder", "placeholder"], ["alt", "alt"]]) {
       for (const element of all(`[data-i18n-${marker}]`)) {
         element.setAttribute(attribute, t(element.getAttribute(`data-i18n-${marker}`)));
       }
@@ -421,6 +422,30 @@ export default function mount({ parentElement, data }) {
     savePreferences();
   });
 
+  if (share?.url && share.qr) {
+    const shareButton = get("#share-site");
+    const shareUrl = get("#share-url");
+    const shareMessage = get("#share-message");
+    shareUrl.href = share.url;
+    shareUrl.textContent = share.url;
+    get("#share-qr").src = share.qr;
+    get("#download-share").href = share.qr;
+    shareButton.hidden = false;
+    on(shareButton, "click", () => {
+      shareMessage.textContent = "";
+      shareDialog.showModal();
+    });
+    on(get("#close-share"), "click", () => shareDialog.close());
+    on(get("#copy-share"), "click", async () => {
+      try {
+        await navigator.clipboard.writeText(share.url);
+        shareMessage.textContent = t("share_copied");
+      } catch {
+        shareMessage.textContent = t("share_copy_fallback");
+      }
+    });
+  }
+
   const submit = get('#entry-form button[type="submit"]');
   on(dialog, "cancel", event => { if (submit.disabled) event.preventDefault(); });
   on(form, "submit", async event => {
@@ -506,5 +531,6 @@ export default function mount({ parentElement, data }) {
     controller.abort();
     clearTimeout(noticeTimer);
     if (dialog.open) dialog.close();
+    if (shareDialog.open) shareDialog.close();
   };
 }

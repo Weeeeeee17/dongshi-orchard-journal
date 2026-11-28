@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parent
 DASHBOARD = ROOT / "dashboard"
 WEATHER = ROOT / "data" / "dongshi_daily_weather.csv"
 HERO = DASHBOARD / "orchard-morning.webp"
+SHARE_QR = DASHBOARD / "share-qr.png"
 
 st.set_page_config(page_title="山城果記｜東勢果園觀察日誌", page_icon="🌿", layout="wide")
 st.html("""
@@ -31,8 +32,8 @@ def read_weather():
         ]
 
 
-def read_hero():
-    return "data:image/webp;base64," + base64.b64encode(HERO.read_bytes()).decode("ascii")
+def image_data(path, mime):
+    return f"data:{mime};base64," + base64.b64encode(path.read_bytes()).decode("ascii")
 
 
 def source(name):
@@ -51,7 +52,8 @@ journal(
     data=[
         datetime.now(timezone(timedelta(hours=8))).date().isoformat(),
         read_weather() if WEATHER.exists() else [],
-        read_hero() if HERO.exists() else None,
+        image_data(HERO, "image/webp") if HERO.exists() else None,
         json.loads(source("i18n.json")),
+        {"url": source("share-url.txt").strip(), "qr": image_data(SHARE_QR, "image/png")},
     ],
 )

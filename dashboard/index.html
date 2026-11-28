@@ -23,6 +23,7 @@
             <option value="150">150%</option>
           </select>
         </label>
+        <button class="button subtle" type="button" id="share-site" data-i18n="share_site" aria-haspopup="dialog" hidden>分享網站</button>
       </div>
     </header>
 
@@ -129,6 +130,21 @@
         <p id="form-message" class="form-message" role="alert"></p>
         <div class="dialog-footer"><p class="muted" data-i18n="local_storage">紀錄儲存在目前的瀏覽器</p><button type="submit" class="button primary" data-i18n="save">儲存觀察</button></div>
       </form>
+    </dialog>
+
+    <dialog class="entry-dialog share-dialog" id="share-dialog" aria-labelledby="share-title">
+      <div class="card-heading dialog-top">
+        <h2 id="share-title" data-i18n="share_title">分享山城果記</h2>
+        <button type="button" class="button subtle" id="close-share" data-i18n="share_close">關閉</button>
+      </div>
+      <p class="muted" data-i18n="share_hint">用手機相機掃描 QR Code，或把網址傳給朋友。</p>
+      <img id="share-qr" class="share-qr" alt="山城果記公開網站 QR Code" data-i18n-alt="share_qr_alt" width="492" height="492">
+      <a id="share-url" class="share-url" target="_blank" rel="noopener noreferrer"></a>
+      <div class="share-actions">
+        <button type="button" class="button primary" id="copy-share" data-i18n="share_copy">複製網址</button>
+        <a class="button subtle" id="download-share" download="shan-cheng-guo-ji-qr.png" data-i18n="share_download">下載 QR Code</a>
+      </div>
+      <p class="muted" id="share-message" role="status"></p>
     </dialog>
 
     <div id="orchard-notice" class="notice" role="status" hidden></div>
