@@ -22,7 +22,7 @@ def main():
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#ecf2e9">
   <meta name="description" content="記下東勢果園的田間觀察，依日期、月份或季節回看東勢測站的氣溫和降雨。">
-  <title>東勢果園觀察日誌</title>
+  <title>山城果記｜東勢果園觀察日誌</title>
   <link rel="stylesheet" href="./styles.css">
   <script type="module" src="./pages.mjs"></script>
 </head>

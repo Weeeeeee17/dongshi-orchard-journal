@@ -102,6 +102,7 @@ body { margin: 0; background: #ecf2e9; }
 .orchard-app .location { color: #edf6d5; display: flex; gap: 9px; align-items: center; font-size: 14px; font-weight: 700; letter-spacing: .14em; }
 .orchard-app .location span { width: 8px; height: 8px; border-radius: 50%; background: #c5d68a; box-shadow: 0 0 0 3px #eef4bf28; }
 .orchard-app .hero h1 { font-size: clamp(29px, 4.7vw, 56px); font-weight: 780; line-height: 1.16; letter-spacing: .015em; margin: 8px 0 10px; }
+.orchard-app .hero-subtitle { color: #fffdf2; font-size: clamp(16px, 2.2vw, 22px); font-weight: 720; margin-bottom: 5px; }
 .orchard-app .hero-copy > p:last-child { max-width: 29em; color: #f3f4e6; font-size: clamp(15px, 1.7vw, 18px); }
 .orchard-app .weather-snapshot {
   padding: 15px 18px; border: 1px solid #ffffffb2; border-radius: 21px; align-self: end;

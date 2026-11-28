@@ -11,7 +11,7 @@ DASHBOARD = ROOT / "dashboard"
 WEATHER = ROOT / "data" / "dongshi_daily_weather.csv"
 HERO = DASHBOARD / "orchard-morning.webp"
 
-st.set_page_config(page_title="東勢果園觀察日誌", page_icon="🌿", layout="wide")
+st.set_page_config(page_title="山城果記｜東勢果園觀察日誌", page_icon="🌿", layout="wide")
 st.html("""
 <style>
   [data-testid="stAppViewContainer"] { background: #ecf2e9; }
