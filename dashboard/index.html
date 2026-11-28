@@ -6,25 +6,13 @@
         <button type="button" data-page="journal" aria-pressed="true" data-i18n="journal">觀察日誌</button>
         <button type="button" data-page="weather" aria-pressed="false" data-i18n="weather">氣象回顧</button>
       </nav>
-      <button class="button primary add-entry" type="button"><span aria-hidden="true">＋</span><span data-i18n="add">新增觀察</span></button>
-      <div class="topbar-settings" role="group" aria-label="閱讀設定" data-i18n-aria="preferences">
-        <label class="select-field preference-field"><span data-i18n="language">語言</span>
-          <select id="language-select">
-            <option value="zh" lang="zh-Hant-TW">華語</option>
-            <option value="nan" lang="nan-Hant-TW">臺語</option>
-            <option value="hak" lang="hak-Hant-TW">客語（大埔腔）</option>
-          </select>
-        </label>
-        <label class="select-field preference-field"><span data-i18n="text_size">文字大小</span>
-          <select id="text-size-select">
-            <option value="100" data-i18n="size_default">100% 標準</option>
-            <option value="115">115%</option>
-            <option value="130">130%</option>
-            <option value="150">150%</option>
-          </select>
-        </label>
+      <div class="topbar-actions">
         <button class="button subtle" type="button" id="share-site" data-i18n="share_site" aria-haspopup="dialog" hidden>分享網站</button>
+        <button class="button primary add-entry" type="button"><span aria-hidden="true">＋</span><span data-i18n="add">新增觀察</span></button>
       </div>
+      <button class="button subtle settings-trigger" type="button" id="open-settings" aria-haspopup="dialog" aria-controls="settings-dialog">
+        <span class="settings-icon" aria-hidden="true">⚙︎</span><span data-i18n="settings">設定</span>
+      </button>
     </header>
 
     <main>
@@ -132,10 +120,34 @@
       </form>
     </dialog>
 
+    <dialog class="entry-dialog settings-dialog" id="settings-dialog" aria-labelledby="settings-title">
+      <div class="card-heading dialog-top">
+        <h2 id="settings-title" data-i18n="preferences">閱讀設定</h2>
+        <button type="button" class="button subtle" id="close-settings" data-i18n="close">關閉</button>
+      </div>
+      <div class="settings-fields">
+        <label class="select-field"><span data-i18n="language">語言</span>
+          <select id="language-select" autofocus>
+            <option value="zh" lang="zh-Hant-TW">華語</option>
+            <option value="nan" lang="nan-Hant-TW">臺語</option>
+            <option value="hak" lang="hak-Hant-TW">客語（大埔腔）</option>
+          </select>
+        </label>
+        <label class="select-field"><span data-i18n="text_size">文字大小</span>
+          <select id="text-size-select">
+            <option value="100" data-i18n="size_default">100% 標準</option>
+            <option value="115">115%</option>
+            <option value="130">130%</option>
+            <option value="150">150%</option>
+          </select>
+        </label>
+      </div>
+    </dialog>
+
     <dialog class="entry-dialog share-dialog" id="share-dialog" aria-labelledby="share-title">
       <div class="card-heading dialog-top">
         <h2 id="share-title" data-i18n="share_title">分享山城果記</h2>
-        <button type="button" class="button subtle" id="close-share" data-i18n="share_close">關閉</button>
+        <button type="button" class="button subtle" id="close-share" data-i18n="close">關閉</button>
       </div>
       <p class="muted" data-i18n="share_hint">用手機相機掃描 QR Code，或把網址傳給朋友。</p>
       <img id="share-qr" class="share-qr" alt="山城果記公開網站 QR Code" data-i18n-alt="share_qr_alt" width="492" height="492">

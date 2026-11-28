@@ -218,6 +218,7 @@ export default function mount({ parentElement, data }) {
   const crop = get("#crop-filter");
   const tempMetric = get("#temperature-metric");
   const dialog = get("#entry-dialog");
+  const settingsDialog = get("#settings-dialog");
   const shareDialog = get("#share-dialog");
   const form = get("#entry-form");
   const message = get("#form-message");
@@ -409,6 +410,8 @@ export default function mount({ parentElement, data }) {
     }
   });
 
+  on(get("#open-settings"), "click", () => settingsDialog.showModal());
+  on(get("#close-settings"), "click", () => settingsDialog.close());
   on(language, "change", () => {
     preferences.language = language.value;
     applyLanguage();
@@ -531,6 +534,7 @@ export default function mount({ parentElement, data }) {
     controller.abort();
     clearTimeout(noticeTimer);
     if (dialog.open) dialog.close();
+    if (settingsDialog.open) settingsDialog.close();
     if (shareDialog.open) shareDialog.close();
   };
 }
