@@ -20,7 +20,7 @@ def main():
     messages = json.loads((DASHBOARD / "i18n.json").read_text(encoding="utf-8"))
     messages_markup = json.dumps(messages, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
     share_url = (DASHBOARD / "share-url.txt").read_text(encoding="utf-8").strip()
-    pages_assets = ("app.mjs", "pages.mjs", "orchard-morning.webp", "share-qr.png")
+    pages_assets = ("app.mjs", "pages.mjs", "orchard-morning.webp", "share-qr.png", "favicon.png")
     digest = hashlib.sha256(WEATHER.read_bytes())
     for name in (*pages_assets, "index.html", "styles.css", "i18n.json", "share-url.txt"):
         digest.update((DASHBOARD / name).read_bytes())
@@ -35,6 +35,7 @@ def main():
   <meta name="description" content="記下東勢果園的田間觀察，依日期、月份或季節回看東勢測站的氣溫和降雨。">
   <title>山城果記｜東勢果園觀察日誌</title>
   <link rel="canonical" href="{escape(share_url, quote=True)}">
+  <link rel="icon" type="image/png" sizes="64x64" href="./favicon.png?v={version}">
   <link rel="stylesheet" href="./styles.css?v={version}">
   <script type="application/json" id="orchard-messages">{messages_markup}</script>
   <script type="module" src="./pages.mjs?v={version}"></script>
