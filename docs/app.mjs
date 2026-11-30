@@ -370,11 +370,11 @@ export default function mount({ parentElement, data }) {
     get("#latest-add").hidden = layout === "patrol" || layout === "history";
     latestEntry.hidden = layout === "history";
     if (layout === "history") {
-      main.append(filters, weatherPage, overview, forecastPanel, latestEntry, journalPage);
+      main.append(filters, weatherPage, overview, latestEntry, journalPage);
     } else if (layout === "journal-first") {
-      main.append(latestEntry, filters, journalPage, overview, forecastPanel, weatherPage);
+      main.append(latestEntry, filters, journalPage, overview, weatherPage);
     } else {
-      main.append(overview, forecastPanel, latestEntry, filters, journalPage, weatherPage);
+      main.append(overview, latestEntry, filters, journalPage, weatherPage);
     }
     showForecast();
   }

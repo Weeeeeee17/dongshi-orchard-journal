@@ -132,6 +132,7 @@ body { margin: 0; background: #ecf2e9; }
 .orchard-app .forecast {
   --forecast-photo: var(--forecast-day-image, none);
   --forecast-wash: #142d4938;
+  margin-bottom: 14px;
   color: #f8fcff; background-color: #28455f;
   background-image: linear-gradient(95deg, #0b223ad4, var(--forecast-wash) 68%),
     linear-gradient(180deg, #08152c54, #0b1c2f26 56%, #11243e8d), var(--forecast-photo);
