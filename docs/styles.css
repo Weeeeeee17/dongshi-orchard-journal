@@ -47,8 +47,8 @@ body { margin: 0; background: #ecf2e9; }
   min-height: 65px;
   padding: 9px 14px;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto auto;
-  grid-template-areas: "brand pages actions settings";
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-areas: "brand pages settings";
   align-items: center;
   gap: 12px;
   margin-bottom: 16px;
@@ -69,10 +69,6 @@ body { margin: 0; background: #ecf2e9; }
   transform: rotate(-25deg);
 }
 .orchard-app .topbar > .pages { grid-area: pages; justify-self: start; }
-.orchard-app .topbar-actions {
-  grid-area: actions; justify-self: end;
-  display: flex; flex-wrap: wrap; justify-content: end; gap: 7px;
-}
 .orchard-app .button.settings-trigger {
   grid-area: settings; justify-self: end; gap: 6px; min-height: 44px;
   background: linear-gradient(145deg, #fffffff2, #e1ebe4);
@@ -110,6 +106,7 @@ body { margin: 0; background: #ecf2e9; }
 .orchard-app .hero {
   border-radius: 25px; padding: clamp(14px, 2.2vw, 28px);
   color: #fffdf2; border: 1px solid #fffdf1d0;
+  margin-bottom: 14px;
   background-image: linear-gradient(92deg, #142d26e8 1%, #1b382aa8 44%, #233c3060 75%),
     var(--hero-image, linear-gradient(165deg, #e5c69f 1%, #82a294 33%, #6b9756 57%, #315c3d 95%));
   background-position: 50% 52%; background-size: cover;
@@ -324,7 +321,9 @@ body { margin: 0; background: #ecf2e9; }
 }
 .orchard-app .forecast-setting small { display: block; color: var(--muted); font-size: 0.9em; font-weight: 500; }
 .orchard-app .forecast-setting input { width: 1em; height: 1em; margin: 0; accent-color: var(--green); }
-.orchard-app .share-dialog { width: min(calc(100% - 24px), 450px); }
+.orchard-app .share-settings { min-width: 0; border: 1px solid var(--rule); border-radius: 12px; padding: 0 12px; background: #ffffff83; }
+.orchard-app .share-settings[open] { padding-bottom: 12px; }
+.orchard-app .share-settings > summary { min-height: 44px; border-radius: 8px; padding: 10px 0; }
 .orchard-app .share-qr {
   display: block; width: min(100%, 248px); height: auto; margin: 12px auto;
   border: 1px solid var(--rule); border-radius: 12px; background: white;
@@ -342,12 +341,6 @@ body { margin: 0; background: #ecf2e9; }
 @media (max-width: 1000px) {
   .orchard-app .brand-detail { display: none; }
 }
-@media (max-width: 850px) {
-  .orchard-app .topbar {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: "brand settings" "pages actions";
-  }
-}
 @media (max-width: 760px) {
   .orchard-app .journal-grid, .orchard-app .weather-grid { grid-template-columns: minmax(0, 1fr); }
   .orchard-app[data-layout="patrol"] .home-overview { grid-template-columns: minmax(0, 1fr); gap: 8px; }
@@ -356,11 +349,11 @@ body { margin: 0; background: #ecf2e9; }
 }
 @media (max-width: 590px) {
   .orchard-app .topbar {
-    grid-template-areas: "brand settings" "pages pages" "actions actions";
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "brand settings" "pages pages";
     gap: 7px; border-radius: 17px;
   }
   .orchard-app .topbar > .pages { justify-self: stretch; }
-  .orchard-app .topbar-actions { justify-self: stretch; justify-content: space-between; }
   .orchard-app .pages button { flex: 1 1 0; }
   .orchard-app .pill button, .orchard-app .pill label span { min-height: 40px; }
   .orchard-app .hero { border-radius: 22px; }

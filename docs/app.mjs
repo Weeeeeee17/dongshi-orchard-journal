@@ -300,7 +300,7 @@ export default function mount({ parentElement, data }) {
   const tempMetric = get("#temperature-metric");
   const dialog = get("#entry-dialog");
   const settingsDialog = get("#settings-dialog");
-  const shareDialog = get("#share-dialog");
+  const shareSettings = get("#share-settings");
   const form = get("#entry-form");
   const message = get("#form-message");
   const field = name => form.elements.namedItem(name);
@@ -367,7 +367,7 @@ export default function mount({ parentElement, data }) {
     if (root.dataset.layout === layout) return;
     root.dataset.layout = layout;
     get("#quick-entry").hidden = layout !== "patrol";
-    get("#latest-add").hidden = layout !== "journal-first";
+    get("#latest-add").hidden = layout === "patrol" || layout === "history";
     latestEntry.hidden = layout === "history";
     if (layout === "history") {
       main.append(filters, weatherPage, overview, forecastPanel, latestEntry, journalPage);
@@ -745,7 +745,7 @@ export default function mount({ parentElement, data }) {
         filters.scrollIntoView({ block: "start" });
       }
     }
-    if (button.matches(".add-entry, [data-add]")) openEntry();
+    if (button.matches("[data-add]")) openEntry();
     if (button.dataset.edit) openEntry(button.dataset.edit);
     if (button.id === "cancel-entry" && !saving) dialog.close();
     if (button.id === "toggle-examples") { examples = !examples; render(); }
@@ -759,7 +759,10 @@ export default function mount({ parentElement, data }) {
     }
   });
 
-  on(get("#open-settings"), "click", () => settingsDialog.showModal());
+  on(get("#open-settings"), "click", () => {
+    shareSettings.open = false;
+    settingsDialog.showModal();
+  });
   on(get("#close-settings"), "click", () => settingsDialog.close());
   on(layoutSettings, "change", event => {
     preferences.layout = event.target.value;
@@ -798,19 +801,14 @@ export default function mount({ parentElement, data }) {
   });
 
   if (share?.url && share.qr) {
-    const shareButton = get("#share-site");
     const shareUrl = get("#share-url");
     const shareMessage = get("#share-message");
     shareUrl.href = share.url;
     shareUrl.textContent = share.url;
     get("#share-qr").src = share.qr;
     get("#download-share").href = share.qr;
-    shareButton.hidden = false;
-    on(shareButton, "click", () => {
-      shareMessage.textContent = "";
-      shareDialog.showModal();
-    });
-    on(get("#close-share"), "click", () => shareDialog.close());
+    shareSettings.hidden = false;
+    on(shareSettings, "toggle", () => { shareMessage.textContent = ""; });
     on(get("#copy-share"), "click", async () => {
       try {
         await navigator.clipboard.writeText(share.url);
@@ -933,6 +931,6 @@ export default function mount({ parentElement, data }) {
     controller.abort();
     clearTimeout(noticeTimer);
     clearInterval(forecastTimer);
-    for (const modal of [dialog, settingsDialog, shareDialog]) if (modal.open) modal.close();
+    for (const modal of [dialog, settingsDialog]) if (modal.open) modal.close();
   };
 }
