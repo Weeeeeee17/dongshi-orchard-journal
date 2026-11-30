@@ -15,6 +15,7 @@ const TEXT_SIZES = [100, 115, 130, 150];
 const HOME_LAYOUTS = ["patrol", "weather-first", "journal-first"];
 const TAIPEI_OFFSET = 8 * 60 * 60 * 1000;
 const FORECAST_REFRESH = 15 * 60 * 1000;
+const STANDBY_DELAY = 60 * 1000;
 const FORECAST_URL = "https://api.open-meteo.com/v1/forecast?" + new URLSearchParams({
   latitude: "24.246428", longitude: "120.833047", timezone: "Asia/Taipei",
   current: "temperature_2m,weather_code,is_day",
@@ -76,9 +77,10 @@ function readPreferences() {
       language: Object.hasOwn(LOCALES, stored?.language) ? stored.language : "zh",
       textSize: TEXT_SIZES.includes(stored?.textSize) ? stored.textSize : 100,
       layout: HOME_LAYOUTS.includes(stored?.layout) ? stored.layout : "patrol",
+      autoStandby: stored?.autoStandby !== false,
     };
   } catch {
-    return { language: "zh", textSize: 100, layout: "patrol" };
+    return { language: "zh", textSize: 100, layout: "patrol", autoStandby: true };
   }
 }
 
@@ -257,7 +259,7 @@ export default function mount({ parentElement, data }) {
   const weatherByDate = new Map(weather.map(row => [row.date, row]));
   const latestObservation = weather.findLast(row => row.date <= today);
   const controller = new AbortController();
-  const on = (target, type, handler) => target.addEventListener(type, handler, { signal: controller.signal });
+  const on = (target, type, handler, options = {}) => target.addEventListener(type, handler, { ...options, signal: controller.signal });
   const language = get("#language-select");
   const textSize = get("#text-size-select");
   const layoutSettings = get(".layout-settings");
@@ -265,6 +267,10 @@ export default function mount({ parentElement, data }) {
   const overview = get("#home-overview");
   const forecastPanel = get("#forecast-panel");
   const forecastToggle = get("#forecast-toggle");
+  const standbyPreview = get("#open-standby");
+  const autoStandby = get("#auto-standby");
+  const standbyDialog = get("#standby-dialog");
+  const standbyPause = get("#pause-standby");
   const latestEntry = get("#latest-entry");
   const filters = get("#filters");
   const journalPage = get("#journal-page");
@@ -276,6 +282,7 @@ export default function mount({ parentElement, data }) {
   const dialog = get("#entry-dialog");
   const settingsDialog = get("#settings-dialog");
   const shareDialog = get("#share-dialog");
+  const otherDialogs = [dialog, settingsDialog, shareDialog];
   const form = get("#entry-form");
   const message = get("#form-message");
   const field = name => form.elements.namedItem(name);
@@ -288,12 +295,15 @@ export default function mount({ parentElement, data }) {
   let requestedAt = 0;
   let forecast = null;
   let forecastExpanded = false;
+  let standbyTimer;
+  let lastActivity = performance.now();
 
   if (hero?.startsWith("data:image/webp;base64,")) root.style.setProperty("--hero-image", `url(${hero})`);
   field("date").max = today;
   field("date").min = "1900-01-01";
   language.value = preferences.language;
   textSize.value = preferences.textSize;
+  autoStandby.checked = preferences.autoStandby;
   layoutSettings.querySelector(`[value="${preferences.layout}"]`).checked = true;
 
   function applyLanguage() {
@@ -386,28 +396,78 @@ export default function mount({ parentElement, data }) {
       : `<div class="snapshot-meta">${e("station_daily")}</div><p class="snapshot-context">${e("no_weather")}</p>`;
   }
 
+  function forecastCard(day, hidden = false) {
+    const [icon, condition] = sky(day.code);
+    const rain = numeric(day.chance) ? ` style="--rain-chance:${day.chance}%"` : "";
+    return `<li class="forecast-day"${hidden ? " hidden" : ""}>
+      <time class="forecast-date" datetime="${day.date}">${shortDate(day.date)} ${weekday.format(midnight(day.date))}</time>
+      <p class="forecast-sky"><span aria-hidden="true">${icon}</span>${e(condition)}</p>
+      <p class="forecast-temperature"><span class="sr-only">${e("low")} </span>${format(day.low)}<span aria-hidden="true">–</span><span class="sr-only">，${e("high")} </span>${format(day.high)} °C</p>
+      <p class="forecast-rain"${rain}>${e("forecast_rain_chance")} <strong>${format(day.chance, "%")}</strong></p>
+    </li>`;
+  }
+
   function showForecast() {
     const panel = get("#weather-forecast");
-    const hasPreview = root.dataset.layout === "weather-first" && Boolean(forecast?.days.length);
+    const hasForecast = Boolean(forecast?.days.length);
+    const hasPreview = root.dataset.layout === "weather-first" && hasForecast;
     const collapsed = hasPreview && !forecastExpanded;
+    const live = forecast?.live;
+    const theme = live?.isDay === false ? "night" : sky(live?.code)[1];
+    forecastPanel.dataset.sky = theme;
+    standbyDialog.dataset.sky = theme;
+    standbyPreview.hidden = !hasForecast;
     forecastToggle.hidden = !hasPreview;
     forecastToggle.setAttribute("aria-expanded", String(!collapsed));
     forecastToggle.textContent = t(collapsed ? "forecast_expand" : "forecast_collapse");
-    if (!forecast?.days.length) {
+    if (!hasForecast) {
       panel.innerHTML = `<p class="muted">${e(forecast ? "forecast_unavailable" : "forecast_loading")}</p>`;
       return;
     }
+    const cards = forecast.days.map((day, index) => forecastCard(day, collapsed && index >= 3)).join("");
     panel.innerHTML = `<p class="muted">${e("forecast_place")}</p>
-      <ol id="forecast-days" class="forecast-days" role="list">${forecast.days.map((day, index) => {
-        const [icon, condition] = sky(day.code);
-        const rain = numeric(day.chance) ? ` style="--rain-chance:${day.chance}%"` : "";
-        return `<li class="forecast-day"${collapsed && index >= 3 ? " hidden" : ""}>
-          <time class="forecast-date" datetime="${day.date}">${shortDate(day.date)} ${weekday.format(midnight(day.date))}</time>
-          <p class="forecast-sky"><span aria-hidden="true">${icon}</span>${e(condition)}</p>
-          <p class="forecast-temperature"><span class="sr-only">${e("low")} </span>${format(day.low)}<span aria-hidden="true">–</span><span class="sr-only">，${e("high")} </span>${format(day.high)} °C</p>
-          <p class="forecast-rain"${rain}>${e("forecast_rain_chance")} <strong>${format(day.chance, "%")}</strong></p>
-        </li>`;
-      }).join("")}</ol>`;
+      <ol id="forecast-days" class="forecast-days" role="list">${cards}</ol>`;
+  }
+
+  const canOpenStandby = () => Boolean(forecast?.days.length) && !document.hidden && !controller.signal.aborted
+    && !standbyDialog.open && !otherDialogs.some(modal => modal.open);
+
+  function paintStandby() {
+    const cards = forecast.days.map(day => forecastCard(day)).join("");
+    get("#standby-track").innerHTML = `<ol class="standby-days" role="list">${cards}</ol>
+      <ol class="standby-days" aria-hidden="true">${cards}</ol>`;
+  }
+
+  function setStandbyPaused(paused) {
+    standbyDialog.dataset.paused = String(paused);
+    standbyPause.textContent = t(paused ? "standby_resume" : "standby_pause");
+  }
+
+  function openStandby() {
+    if (!canOpenStandby()) return;
+    clearTimeout(standbyTimer);
+    paintStandby();
+    setStandbyPaused(false);
+    standbyDialog.showModal();
+  }
+
+  function scheduleStandby() {
+    clearTimeout(standbyTimer);
+    if (!preferences.autoStandby || !canOpenStandby()) return;
+    const delay = Math.max(0, STANDBY_DELAY - (performance.now() - lastActivity));
+    standbyTimer = setTimeout(() => {
+      if (performance.now() - lastActivity < STANDBY_DELAY) scheduleStandby();
+      else openStandby();
+    }, delay);
+  }
+
+  function markActivity() {
+    lastActivity = performance.now();
+  }
+
+  function restartStandby() {
+    markActivity();
+    scheduleStandby();
   }
 
   async function refreshForecast() {
@@ -426,6 +486,11 @@ export default function mount({ parentElement, data }) {
     if (!controller.signal.aborted) {
       showSnapshot();
       showForecast();
+      if (standbyDialog.open) {
+        if (forecast.days.length) paintStandby();
+        else standbyDialog.close();
+      }
+      scheduleStandby();
     }
   }
 
@@ -574,6 +639,18 @@ export default function mount({ parentElement, data }) {
     forecastExpanded = !forecastExpanded;
     showForecast();
   });
+  on(standbyPreview, "click", openStandby);
+  on(standbyPause, "click", () => setStandbyPaused(standbyDialog.dataset.paused !== "true"));
+  on(get("#close-standby"), "click", () => standbyDialog.close());
+  on(autoStandby, "change", () => {
+    preferences.autoStandby = autoStandby.checked;
+    restartStandby();
+    savePreferences();
+  });
+  for (const modal of [...otherDialogs, standbyDialog]) on(modal, "close", restartStandby);
+  for (const event of ["pointerdown", "pointermove", "keydown", "wheel", "scroll", "input", "focusin"]) {
+    on(document, event, markActivity, { capture: true, passive: true });
+  }
   on(language, "change", () => {
     preferences.language = language.value;
     applyLanguage();
@@ -699,15 +776,18 @@ export default function mount({ parentElement, data }) {
   applyTextSize();
   showSnapshot();
   render();
-  on(document, "visibilitychange", refreshForecast);
+  on(document, "visibilitychange", () => {
+    if (document.hidden && standbyDialog.open) standbyDialog.close();
+    restartStandby();
+    refreshForecast();
+  });
   const forecastTimer = setInterval(refreshForecast, FORECAST_REFRESH);
   refreshForecast();
   return () => {
     controller.abort();
     clearTimeout(noticeTimer);
+    clearTimeout(standbyTimer);
     clearInterval(forecastTimer);
-    if (dialog.open) dialog.close();
-    if (settingsDialog.open) settingsDialog.close();
-    if (shareDialog.open) shareDialog.close();
+    for (const modal of [...otherDialogs, standbyDialog]) if (modal.open) modal.close();
   };
 }

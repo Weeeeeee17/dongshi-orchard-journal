@@ -32,10 +32,13 @@
         </section>
       </div>
 
-      <section class="forecast glass card" id="forecast-panel" aria-labelledby="forecast-heading">
+      <section class="forecast forecast-surface glass card" id="forecast-panel" aria-labelledby="forecast-heading">
         <div class="card-heading">
           <h2 id="forecast-heading" data-i18n="forecast_heading">未來 7 天預報</h2>
-          <a class="forecast-source" href="https://open-meteo.com/en/docs" target="_blank" rel="noopener noreferrer">Open-Meteo</a>
+          <div class="forecast-actions">
+            <a class="forecast-source" href="https://open-meteo.com/en/docs" target="_blank" rel="noopener noreferrer">Open-Meteo</a>
+            <button class="button subtle" type="button" id="open-standby" data-i18n="standby_preview" aria-haspopup="dialog" aria-controls="standby-dialog" hidden>預覽跑馬燈</button>
+          </div>
         </div>
         <div id="weather-forecast" aria-live="polite"><p class="muted" data-i18n="forecast_loading">正在讀取東勢預報…</p></div>
         <button class="button subtle" type="button" id="forecast-toggle" aria-controls="forecast-days" aria-expanded="false" hidden>展開完整 7 天</button>
@@ -183,7 +186,26 @@
             <option value="150">150%</option>
           </select>
         </label>
+        <label class="standby-setting">
+          <input type="checkbox" id="auto-standby" aria-labelledby="auto-standby-label" aria-describedby="auto-standby-hint" checked>
+          <span><strong id="auto-standby-label" data-i18n="standby_setting">待機時播放天氣跑馬燈</strong><small id="auto-standby-hint" data-i18n="standby_hint">網頁在前景且閒置 60 秒時自動播放。</small></span>
+        </label>
       </div>
+    </dialog>
+
+    <dialog class="entry-dialog standby-dialog forecast-surface" id="standby-dialog" aria-labelledby="standby-title">
+      <div class="standby-heading">
+        <div>
+          <p class="location"><span aria-hidden="true"></span> 臺中・東勢</p>
+          <h2 id="standby-title" data-i18n="forecast_heading">未來 7 天預報</h2>
+        </div>
+        <div class="standby-actions">
+          <button class="button subtle" type="button" id="pause-standby">暫停</button>
+          <button class="button primary" type="button" id="close-standby" data-i18n="standby_return" autofocus>返回頁面</button>
+        </div>
+      </div>
+      <div class="standby-viewport"><div class="standby-track" id="standby-track"></div></div>
+      <p class="standby-source"><span data-i18n="forecast_place">東勢站周邊・從明天起・臺灣時間</span> · <a href="https://open-meteo.com/en/docs" target="_blank" rel="noopener noreferrer">Open-Meteo</a></p>
     </dialog>
 
     <dialog class="entry-dialog share-dialog" id="share-dialog" aria-labelledby="share-title">
