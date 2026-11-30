@@ -12,7 +12,16 @@ const LOCALES = {
   hak: { column: 2, tag: "hak-Hant-TW" },
 };
 const TEXT_SIZES = [100, 115, 130, 150];
+const TAIPEI_OFFSET = 8 * 60 * 60 * 1000;
+const FORECAST_REFRESH = 15 * 60 * 1000;
+const FORECAST_URL = "https://api.open-meteo.com/v1/forecast?" + new URLSearchParams({
+  latitude: "24.246428", longitude: "120.833047", timezone: "Asia/Taipei",
+  current: "temperature_2m,weather_code,is_day",
+  daily: "temperature_2m_min,temperature_2m_max,precipitation_probability_max,weather_code",
+  forecast_days: "8",
+});
 const numberFormat = new Intl.NumberFormat("zh-TW", { maximumFractionDigits: 1 });
+const weekday = new Intl.DateTimeFormat("zh-TW", { weekday: "short", timeZone: "UTC" });
 
 const escapeHTML = value => String(value).replace(/[&<>"']/g, character => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
@@ -23,6 +32,41 @@ const shiftDays = (date, days) => iso(midnight(date) + days * DAY);
 const numeric = value => Number.isFinite(value);
 const format = (value, unit = "") => numeric(value) ? `${numberFormat.format(value)}${unit ? ` ${unit}` : ""}` : "—";
 const shortDate = date => `${Number(date.slice(5, 7))}/${Number(date.slice(8, 10))}`;
+
+function sky(code, isDay = true) {
+  if (code === 0) return [isDay ? "☀️" : "🌙", "sky_clear"];
+  if (code === 1) return [isDay ? "🌤️" : "🌙", "sky_partial"];
+  if (code === 2) return ["⛅", "sky_cloud"];
+  if (code === 3) return ["☁️", "sky_overcast"];
+  if ([45, 48].includes(code)) return ["🌫️", "sky_fog"];
+  if ([51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82].includes(code)) return ["🌧️", "sky_rain"];
+  if ([71, 73, 75, 77, 85, 86].includes(code)) return ["❄️", "sky_snow"];
+  if ([95, 96, 97, 99].includes(code)) return ["⛈️", "sky_storm"];
+  return ["", "sky_unknown"];
+}
+
+function forecastData({ current, daily }, now) {
+  const day = iso(now + TAIPEI_OFFSET);
+  const times = Array.isArray(daily?.time) ? daily.time : [];
+  const dates = Array.from({ length: 7 }, (_, index) => shiftDays(day, index + 1));
+  const days = dates.every(date => times.includes(date)) ? dates.map(date => {
+    const index = times.indexOf(date);
+    const chance = daily.precipitation_probability_max?.[index];
+    return {
+      date,
+      low: daily.temperature_2m_min?.[index],
+      high: daily.temperature_2m_max?.[index],
+      code: daily.weather_code?.[index],
+      chance: numeric(chance) && chance >= 0 && chance <= 100 ? chance : null,
+    };
+  }) : [];
+  const time = current?.time;
+  const age = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(time) ? now - Date.parse(`${time}+08:00`) : NaN;
+  const live = numeric(current?.temperature_2m) && age >= -FORECAST_REFRESH && age < 6 * FORECAST_REFRESH
+    ? { time, temperature: current.temperature_2m, code: current.weather_code, isDay: current.is_day !== 0 }
+    : null;
+  return { live, days };
+}
 
 function readPreferences() {
   try {
@@ -209,6 +253,7 @@ export default function mount({ parentElement, data }) {
   const e = (key, values) => escapeHTML(t(key, values));
   const weather = observations.map(([date, mean, high, low, rain]) => ({ date, mean, high, low, rain }));
   const weatherByDate = new Map(weather.map(row => [row.date, row]));
+  const latestObservation = weather.findLast(row => row.date <= today);
   const controller = new AbortController();
   const on = (target, type, handler) => target.addEventListener(type, handler, { signal: controller.signal });
   const language = get("#language-select");
@@ -229,6 +274,8 @@ export default function mount({ parentElement, data }) {
   let editingId = null;
   let examples = false;
   let noticeTimer;
+  let requestedAt = 0;
+  let forecast = null;
 
   if (hero?.startsWith("data:image/webp;base64,")) root.style.setProperty("--hero-image", `url(${hero})`);
   field("date").max = today;
@@ -290,12 +337,61 @@ export default function mount({ parentElement, data }) {
   }
 
   function showSnapshot() {
+    const live = forecast?.live;
+    if (live) {
+      const [icon, condition] = sky(live.code, live.isDay);
+      const time = `${shortDate(live.time)} ${live.time.slice(11)}`;
+      get("#weather-snapshot").innerHTML = `
+        <div class="snapshot-meta"><span>${e("forecast_current")}</span><time datetime="${live.time}+08:00">${time}</time></div>
+        <div class="snapshot-value">${format(live.temperature)} <span>°C</span></div>
+        <p class="snapshot-context"><span aria-hidden="true">${icon}</span> ${e(condition)}</p>
+        ${latestObservation ? `<p class="snapshot-context">${e("station_through")} <time datetime="${latestObservation.date}">${escapeHTML(latestObservation.date)}</time></p>` : ""}`;
+      return;
+    }
     const latest = weather.findLast(row => row.date <= today && numeric(row.mean));
     get("#weather-snapshot").innerHTML = latest ? `
       <div class="snapshot-meta"><span>${e("station_latest")}</span><time datetime="${latest.date}">${escapeHTML(latest.date)}</time></div>
       <div class="snapshot-value">${format(latest.mean)} <span>°C ${e("daily_mean")}</span></div>
       <p class="snapshot-context">${e("low")} ${format(latest.low, "°C")} · ${e("high")} ${format(latest.high, "°C")}<br>${e("rainfall")} ${format(latest.rain, "mm")}</p>`
       : `<div class="snapshot-meta">${e("station_daily")}</div><p class="snapshot-context">${e("no_weather")}</p>`;
+  }
+
+  function showForecast() {
+    const panel = get("#weather-forecast");
+    if (!forecast?.days.length) {
+      panel.innerHTML = `<p class="muted">${e(forecast ? "forecast_unavailable" : "forecast_loading")}</p>`;
+      return;
+    }
+    panel.innerHTML = `<p class="muted">${e("forecast_place")}</p>
+      <ol class="forecast-days" role="list">${forecast.days.map(day => {
+        const [icon, condition] = sky(day.code);
+        const rain = numeric(day.chance) ? ` style="--rain-chance:${day.chance}%"` : "";
+        return `<li class="forecast-day">
+          <time class="forecast-date" datetime="${day.date}">${shortDate(day.date)} ${weekday.format(midnight(day.date))}</time>
+          <p class="forecast-sky"><span aria-hidden="true">${icon}</span>${e(condition)}</p>
+          <p class="forecast-temperature"><span class="sr-only">${e("low")} </span>${format(day.low)}<span aria-hidden="true">–</span><span class="sr-only">，${e("high")} </span>${format(day.high)} °C</p>
+          <p class="forecast-rain"${rain}>${e("forecast_rain_chance")} <strong>${format(day.chance, "%")}</strong></p>
+        </li>`;
+      }).join("")}</ol>`;
+  }
+
+  async function refreshForecast() {
+    const now = Date.now();
+    if (document.hidden || now - requestedAt < FORECAST_REFRESH || controller.signal.aborted) return;
+    requestedAt = now;
+    try {
+      const response = await fetch(FORECAST_URL, {
+        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(10_000)]), cache: "no-store",
+      });
+      if (!response.ok) throw new Error(`Weather API returned ${response.status}`);
+      forecast = forecastData(await response.json(), Date.now());
+    } catch {
+      forecast = { live: null, days: [] };
+    }
+    if (!controller.signal.aborted) {
+      showSnapshot();
+      showForecast();
+    }
   }
 
   function paintEntries(range, simply) {
@@ -416,6 +512,7 @@ export default function mount({ parentElement, data }) {
     preferences.language = language.value;
     applyLanguage();
     showSnapshot();
+    showForecast();
     render();
     savePreferences();
   });
@@ -530,9 +627,13 @@ export default function mount({ parentElement, data }) {
   applyTextSize();
   showSnapshot();
   render();
+  on(document, "visibilitychange", refreshForecast);
+  const forecastTimer = setInterval(refreshForecast, FORECAST_REFRESH);
+  refreshForecast();
   return () => {
     controller.abort();
     clearTimeout(noticeTimer);
+    clearInterval(forecastTimer);
     if (dialog.open) dialog.close();
     if (settingsDialog.open) settingsDialog.close();
     if (shareDialog.open) shareDialog.close();

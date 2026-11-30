@@ -22,7 +22,9 @@ python -m streamlit run app.py
 
 ## 氣象來源與更新
 
-`data/dongshi_daily_weather.csv` 取自 [中央氣象署 CODiS](https://codis.cwa.gov.tw/StationData) 東勢站（`C0F850`），收錄 2016-11-01 至 2026-11-27 的逐日資料。測站觀測反映測站位置的天氣。沒有公開觀測的日誌日期會顯示缺資料。積冷時數需要逐時溫度，這份逐日資料可用於均溫、溫差和降雨回顧。
+`data/dongshi_daily_weather.csv` 取自 [中央氣象署 CODiS](https://codis.cwa.gov.tw/StationData) 東勢站（`C0F850`），收錄自 2016-11-01 起的逐日資料。公開網站會顯示最近一筆實測日期，沒有公開觀測的日誌日期會顯示缺資料。積冷時數需要逐時溫度，這份逐日資料可用於均溫、溫差和降雨回顧。
+
+首頁的目前天氣和明日起 7 天預報取自 [Open-Meteo](https://open-meteo.com/en/docs) 非商用免費 API，使用東勢站周邊固定座標和臺灣時間。目前天氣為模式估算，頁面會顯示估算時間。開啟頁面時載入，在前景時每 15 分鐘重新查詢。預報卡的降雨機率是當日各時段的最高值。
 
 更新至最近已完成日期會重新查詢最後一筆所在的月份，保留較早的資料。可用 `--start YYYY-MM-DD --end YYYY-MM-DD` 指定範圍。
 
@@ -32,7 +34,9 @@ python scripts/fetch_dongshi_weather.py
 
 ## GitHub Pages
 
-GitHub Pages 的發布來源為 `main` 的 `/docs`，會使用同一套日誌介面和東勢逐日氣象資料。修改介面或更新氣象後，請重新產生 `docs/` 並一併推送。
+公開網站由 GitHub Actions 建置並部署至 GitHub Pages。推送 `main` 或每日臺灣時間 10:37 的排程會重新取得東勢站觀測、建置並發布 `docs/`。更新失敗時保留前一次成功發布的版本，可在 Actions 頁面手動重跑。公開儲存庫使用免費標準 runner。
+
+可在本機重新產生 `docs/` 預覽。
 
 ```powershell
 python scripts/build_pages.py

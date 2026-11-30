@@ -26,6 +26,14 @@
         <div id="weather-snapshot" class="weather-snapshot" aria-live="polite"></div>
       </section>
 
+      <section class="forecast glass card" aria-labelledby="forecast-heading">
+        <div class="card-heading">
+          <h2 id="forecast-heading" data-i18n="forecast_heading">未來 7 天預報</h2>
+          <a class="forecast-source" href="https://open-meteo.com/en/docs" target="_blank" rel="noopener noreferrer">Open-Meteo</a>
+        </div>
+        <div id="weather-forecast" aria-live="polite"><p class="muted" data-i18n="forecast_loading">正在讀取東勢預報…</p></div>
+      </section>
+
       <section class="filters glass" aria-label="回顧篩選" data-i18n-aria="filters">
         <fieldset class="period-control">
           <legend data-i18n="period">回顧期間</legend>
