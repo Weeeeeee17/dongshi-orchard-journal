@@ -55,5 +55,6 @@ journal(
         image_data(HERO, "image/webp") if HERO.exists() else None,
         json.loads(source("i18n.json")),
         {"url": source("share-url.txt").strip(), "qr": image_data(SHARE_QR, "image/png")},
+        {phase: image_data(DASHBOARD / f"forecast-sky-{phase}.webp", "image/webp") for phase in ("day", "night")},
     ],
 )

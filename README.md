@@ -15,7 +15,7 @@ python -m streamlit run app.py
 
 - 一筆紀錄包含日期、果園區塊、作物、類型和內容。可附上一張照片，也可以再編輯。
 - 新增觀察時會帶入上次儲存的果園區塊和作物，可直接修改，或按「清空兩欄」重新填寫。
-- 點頁首齒輪「設定」可切換首頁版面。天氣優先先顯示目前天氣與前 3 天預報，可展開至 7 天。日誌優先先顯示最近一筆和觀察時間軸。預設的巡園首頁把目前天氣和新增觀察排在首頁前段。
+- 點頁首齒輪「設定」可切換首頁版面。天氣優先把目前天氣與七天預報排在首頁前段。日誌優先先顯示最近一筆和觀察時間軸。預設的巡園首頁把目前天氣和新增觀察排在首頁前段。
 - 同一個面板也可切換華語、臺語或客語（大埔腔），並將字級調到 100%、115%、130% 或 150%。版面、語言和字級保存在瀏覽器，作物名稱、區塊名稱和日誌內容以輸入的原文顯示。
 - 頁首的「分享網站」提供公開網址、QR Code 和 PNG 下載。掃碼可開啟同一個公開網站。
 - 日誌儲存在目前的瀏覽器。換裝置或主機網址前，使用頁尾的「日誌備份」下載 JSON，再於新位置匯入。匯入會合併紀錄。
@@ -28,7 +28,7 @@ python -m streamlit run app.py
 
 首頁的目前天氣和明日起 7 天預報取自 [Open-Meteo](https://open-meteo.com/en/docs) 非商用免費 API，使用東勢站周邊固定座標和臺灣時間。目前天氣為模式估算，頁面會顯示估算時間。開啟頁面時載入，在前景時每 15 分鐘重新查詢。預報卡的降雨機率是當日各時段的最高值。
 
-網頁在前景閒置 60 秒後會播放七天預報跑馬燈。可從預報卡按「預覽跑馬燈」，播放時可暫停或返回頁面。右上角齒輪可關閉自動播放。裝置設定減少動態效果時，使用靜態預報卡。
+七天預報載入後會直接在頁面循環播放。可暫停、查看完整列表，或在右上角齒輪關閉自動播放。裝置設定減少動態效果時，使用靜態預報卡。
 
 更新至最近已完成日期會重新查詢最後一筆所在的月份，保留較早的資料。可用 `--start YYYY-MM-DD --end YYYY-MM-DD` 指定範圍。
 
@@ -55,5 +55,15 @@ python scripts/build_pages.py
 `dashboard/orchard-morning.webp` 以內建 ImageGen 生成並轉為 WebP，作為台灣山城果園的情境圖。
 
 > Use case: photorealistic-natural. Asset type: responsive dashboard hero photo. Create a wide landscape photograph of a quiet hillside fruit orchard in central Taiwan, inspired by the valleys near Dongshi. Rows of lush fruit trees and a faint footpath, layered blue-green ridges with soft morning mist, warm peach-gold early daylight. Composition: panoramic 3:2 crop, orchard in foreground/midground, calm upper-left sky and hill haze to support a translucent title panel there, stronger tree and valley detail on the right. Natural Taiwanese subtropical landscape, understated editorial travel photography, authentic leaf texture and soft atmosphere. No people, buildings, lettering, logos, interfaces, or watermarks.
+
+預報區的白天與夜間天空由內建 ImageGen 生成，兩張都是情境圖，壓縮成 WebP 後隨網站發布。
+
+- `dashboard/forecast-sky-day.webp`
+
+  > Use case: photorealistic-natural. Asset type: wide sky background for a Taiwanese orchard weather forecast panel. Generate an edge-to-edge landscape photograph looking toward a layered subtropical sky over the hills of central Taiwan. Capture textured silver-blue cumulus clouds and an opening of apricot sunlight at the upper right with a fine deep teal hillside silhouette along the bottom edge. Keep the left quarter a deeper cool blue with subtle cloud texture, and place the richest visible cloud details and warm light in the horizontal center band so it still works when cropped to a short wide banner. Natural dramatic contrast, sophisticated soft photography, cloudy blue plus warm gold, distinct cloud banks with atmospheric depth. No text, icons, logos, interface, framing, buildings, or people.
+
+- `dashboard/forecast-sky-night.webp`
+
+  > Use case: photorealistic-natural. Asset type: wide night sky background for a Taiwanese orchard weather forecast panel. Generate an edge-to-edge landscape photograph of the deep indigo evening sky above a very low subtle silhouette of central Taiwan hills. Include layered blue and violet clouds with silver moonlight, a small crescent near the upper right and a faint scatter of natural stars. Keep the left quarter quiet and did dusk-dark blue for text, with the luminous silver-lavender cloud features in the horizontal center band so they remain in a short wide banner crop. Realistic atmospheric photography and dimensional, detailed clouds; restrained natural brightness. No text, icons, logos, interface, framing, buildings, or people.
 
 原專題開發團隊：王云暘、許哲睿、蔡秉倫、羅廷恩、歐瑋凡、曾鈺竣、徐婕。

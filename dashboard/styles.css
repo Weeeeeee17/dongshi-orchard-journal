@@ -125,50 +125,63 @@
 .orchard-app .snapshot-value span { font-size: calc(1.0625rem * var(--text-scale)); font-weight: 680; }
 .orchard-app .snapshot-context { margin-top: 4px; font-size: calc(0.875rem * var(--text-scale)); color: #355247; }
 
-.orchard-app .forecast-surface {
-  --sky-top: #e7f2fa; --sky-bottom: #a6c7df; --sky-light: #faffffdd;
-  --standby-top: #284b6d; --standby-bottom: #102842; --standby-light: #84b4dd7d;
-}
-.orchard-app .forecast-surface:is([data-sky="sky_clear"], [data-sky="sky_partial"]) {
-  --sky-top: #dfedf9; --sky-bottom: #91c7eb; --sky-light: #fff0cbdd;
-  --standby-top: #2a5680; --standby-bottom: #112f51; --standby-light: #d1bad17a;
-}
-.orchard-app .forecast-surface:is([data-sky="sky_rain"], [data-sky="sky_storm"], [data-sky="sky_fog"]) {
-  --sky-top: #e4edf0; --sky-bottom: #a0b7c8; --sky-light: #f7fcffca;
-  --standby-top: #344e64; --standby-bottom: #142b3e; --standby-light: #8badc369;
-}
-.orchard-app .forecast-surface[data-sky="night"] {
-  --sky-top: #e7ebfc; --sky-bottom: #afbedf; --sky-light: #f4f3ffe0;
-  --standby-top: #213858; --standby-bottom: #101d39; --standby-light: #778cce7d;
-}
 .orchard-app .forecast {
-  background: radial-gradient(ellipse at 77% 2%, var(--sky-light), transparent 60%),
-    radial-gradient(ellipse at 18% 110%, #fffaf2d6, transparent 60%),
-    linear-gradient(158deg, var(--sky-top), var(--sky-bottom));
+  --forecast-photo: var(--forecast-day-image, none);
+  --forecast-wash: #142d4938;
+  color: #f8fcff; background-color: #28455f;
+  background-image: linear-gradient(95deg, #0b223ad4, var(--forecast-wash) 68%),
+    linear-gradient(180deg, #08152c54, #0b1c2f26 56%, #11243e8d), var(--forecast-photo);
+  background-size: cover; background-position: center, center, 73% 53%;
+  border-color: #e9f5ffbd;
+  box-shadow: 0 18px 36px #213c5738, inset 0 1px 0 #ffffff47;
+}
+.orchard-app .forecast[data-sky="loading"] { --forecast-photo: none; }
+.orchard-app .forecast:is([data-sky="sky_rain"], [data-sky="sky_storm"], [data-sky="sky_fog"]) { --forecast-wash: #20435999; }
+.orchard-app .forecast[data-sky="night"] {
+  --forecast-photo: var(--forecast-night-image, none);
+  --forecast-wash: #211d4a18;
+  background-position: center, center, 86% 37%;
 }
 .orchard-app .forecast .card-heading { align-items: center; flex-wrap: wrap; }
+.orchard-app .forecast h2 { font-size: calc(clamp(1.4375rem, 2.6vw, 1.875rem) * var(--text-scale)); }
+.orchard-app .forecast-meta { margin-top: 4px; color: #e9f3fc; font-size: calc(0.8125rem * var(--text-scale)); }
 .orchard-app .forecast-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; }
-.orchard-app .forecast-source { color: #294c5e; font-size: calc(0.8125rem * var(--text-scale)); text-underline-offset: 3px; }
+.orchard-app .forecast-actions .button {
+  min-height: 44px; background: #142b47db; color: #fff; border-color: #e7f5ff85;
+  box-shadow: inset 0 1px 0 #ffffff38;
+}
+.orchard-app .forecast-actions .button:hover { background: #233c58; }
+.orchard-app .forecast :focus-visible { outline-color: #fff1b5; }
+.orchard-app .forecast-source { color: inherit; text-underline-offset: 3px; }
+.orchard-app .forecast-viewport:has(.forecast-track) {
+  overflow: hidden; padding: 2px 0 6px;
+  mask-image: linear-gradient(to right, #000 0 96%, transparent);
+}
+.orchard-app .forecast-track { display: flex; width: max-content; animation: forecast-marquee 46s linear .65s infinite; }
+.orchard-app .forecast[data-paused="true"] .forecast-track,
+.orchard-app:has(dialog[open]) .forecast-track { animation-play-state: paused; }
 .orchard-app .forecast-days {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(min(116px, 100%), 1fr));
-  gap: 8px; list-style: none; padding: 0; margin: 10px 0 0;
+  gap: 10px; list-style: none; padding: 0; margin: 0;
 }
+.orchard-app .forecast-track .forecast-days { display: flex; padding-right: 10px; }
 .orchard-app .forecast-day {
   min-width: 0; display: flex; flex-direction: column; gap: 5px;
-  border: 1px solid #fff; border-radius: 16px; padding: 10px 11px;
-  background: linear-gradient(155deg, #fffffff0, #f3f9ff9c);
-  box-shadow: inset 0 1px 0 #fff, 0 4px 10px #324e6514;
+  border: 1px solid #e7f4ff64; border-radius: 16px; padding: 12px 13px;
+  background: linear-gradient(150deg, #193f61b8, #112842d6);
+  box-shadow: inset 0 1px 0 #ecf6ff38, 0 4px 12px #0d213844;
 }
-.orchard-app .forecast-date { font-size: calc(0.875rem * var(--text-scale)); font-weight: 740; }
-.orchard-app .forecast-sky { display: flex; align-items: center; gap: 5px; font-size: calc(0.8125rem * var(--text-scale)); }
+.orchard-app .forecast-track .forecast-day { width: clamp(160px, 18vw, 218px); }
+.orchard-app .forecast-date { font-size: calc(0.9375rem * var(--text-scale)); font-weight: 740; }
+.orchard-app .forecast-sky { display: flex; align-items: center; gap: 5px; color: #e9f4ff; font-size: calc(0.8125rem * var(--text-scale)); }
 .orchard-app .forecast-sky span { font-size: 1.25em; line-height: 1.2; }
-.orchard-app .forecast-temperature { font-size: calc(0.9375rem * var(--text-scale)); font-weight: 720; font-variant-numeric: tabular-nums; }
-.orchard-app .forecast-rain { margin-top: auto; color: #2b5472; font-size: calc(0.8125rem * var(--text-scale)); }
+.orchard-app .forecast-temperature { font-size: calc(1.0625rem * var(--text-scale)); font-weight: 720; font-variant-numeric: tabular-nums; }
+.orchard-app .forecast-rain { margin-top: auto; color: #d7ebff; font-size: calc(0.8125rem * var(--text-scale)); }
 .orchard-app .forecast-rain[style]::after {
   content: ""; display: block; height: 5px; border-radius: 9px; margin-top: 3px;
-  background: linear-gradient(to right, #517f9d var(--rain-chance), #dbe8ec var(--rain-chance));
+  background: linear-gradient(to right, #9ee7e7 var(--rain-chance), #e2f3ff50 var(--rain-chance));
 }
-.orchard-app #forecast-toggle { margin-top: 12px; }
+@keyframes forecast-marquee { to { transform: translateX(-50%); } }
 
 .orchard-app .filters {
   border-radius: 21px; padding: 12px 16px;
@@ -287,40 +300,12 @@
 .orchard-app .layout-choice:has(input:checked) { background: #e3efd8; border-color: #6b987a; }
 .orchard-app .layout-choice input { width: 1em; height: 1em; margin: 0; accent-color: var(--green); }
 .orchard-app .layout-choice small { display: block; color: var(--muted); font-size: 0.9em; font-weight: 500; }
-.orchard-app .settings-fields .standby-setting {
+.orchard-app .settings-fields .forecast-setting {
   grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px; cursor: pointer;
   padding: 10px; border: 1px solid var(--rule); border-radius: 12px; background: #ffffff83;
 }
-.orchard-app .standby-setting small { display: block; color: var(--muted); font-size: 0.9em; font-weight: 500; }
-.orchard-app .standby-setting input { width: 1em; height: 1em; margin: 0; accent-color: var(--green); }
-.orchard-app .standby-dialog {
-  width: min(calc(100% - 24px), 1060px); padding: clamp(18px, 4vw, 44px); color: #f9fcff;
-  border-color: #ffffff9c;
-  background: radial-gradient(ellipse at 86% -12%, var(--standby-light), transparent 60%),
-    radial-gradient(ellipse at 10% 117%, #8ac4c759, transparent 58%),
-    linear-gradient(160deg, var(--standby-top), var(--standby-bottom));
-}
-.orchard-app .standby-heading { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
-.orchard-app .standby-heading .location { color: #e4eefc; }
-.orchard-app .standby-heading h2 { margin-top: 3px; font-size: calc(clamp(1.5rem, 3.6vw, 2.375rem) * var(--text-scale)); }
-.orchard-app .standby-actions { display: flex; flex-wrap: wrap; gap: 6px; }
-.orchard-app .standby-actions .button { min-height: 44px; }
-.orchard-app .standby-actions .subtle { background: #f0f7ffed; color: #1d3856; }
-.orchard-app .standby-viewport {
-  overflow: hidden; margin: 22px 0 12px; padding: 12px; border: 1px solid #ffffff57; border-radius: 20px;
-  background: #d2e8ff1f; box-shadow: inset 0 1px 0 #ffffff33;
-}
-.orchard-app .standby-track { display: flex; width: max-content; animation: standby-marquee 42s linear 1s infinite; }
-.orchard-app .standby-dialog[data-paused="true"] .standby-track { animation-play-state: paused; }
-.orchard-app .standby-days { display: flex; gap: 12px; margin: 0; padding: 0 12px 0 0; list-style: none; }
-.orchard-app .standby-days .forecast-day {
-  width: clamp(164px, 22vw, 220px); padding: 14px; color: #273c51; background: linear-gradient(150deg, #fcfefff2, #deedffcb);
-}
-.orchard-app .standby-days .forecast-date { font-size: calc(1.0625rem * var(--text-scale)); }
-.orchard-app .standby-days .forecast-temperature { font-size: calc(1.125rem * var(--text-scale)); }
-.orchard-app .standby-source { font-size: calc(0.8125rem * var(--text-scale)); color: #ecf4ff; }
-.orchard-app .standby-source a { color: inherit; text-underline-offset: 3px; }
-@keyframes standby-marquee { to { transform: translateX(-50%); } }
+.orchard-app .forecast-setting small { display: block; color: var(--muted); font-size: 0.9em; font-weight: 500; }
+.orchard-app .forecast-setting input { width: 1em; height: 1em; margin: 0; accent-color: var(--green); }
 .orchard-app .share-dialog { width: min(calc(100% - 24px), 450px); }
 .orchard-app .share-qr {
   display: block; width: min(100%, 248px); height: auto; margin: 12px auto;
@@ -382,11 +367,9 @@
 }
 @media (prefers-reduced-transparency: reduce) {
   .orchard-app .glass, .orchard-app .entry-dialog { background: #f9fcf5; backdrop-filter: none; }
-  .orchard-app .standby-dialog { background: #233b55; }
+  .orchard-app .forecast.glass { background: #243e58; }
+  .orchard-app .forecast-day { background: #172d49; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .orchard-app .standby-track { display: block; width: auto; animation: none; }
-  .orchard-app .standby-days { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); padding: 0; }
-  .orchard-app .standby-days .forecast-day { width: auto; }
-  .orchard-app .standby-days[aria-hidden], .orchard-app #pause-standby { display: none; }
+  .orchard-app .forecast-track { animation: none; }
 }

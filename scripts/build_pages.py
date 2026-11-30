@@ -20,7 +20,10 @@ def main():
     messages = json.loads((DASHBOARD / "i18n.json").read_text(encoding="utf-8"))
     messages_markup = json.dumps(messages, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
     share_url = (DASHBOARD / "share-url.txt").read_text(encoding="utf-8").strip()
-    pages_assets = ("app.mjs", "pages.mjs", "orchard-morning.webp", "share-qr.png", "favicon.png")
+    pages_assets = (
+        "app.mjs", "pages.mjs", "orchard-morning.webp", "forecast-sky-day.webp", "forecast-sky-night.webp",
+        "share-qr.png", "favicon.png",
+    )
     digest = hashlib.sha256(WEATHER.read_bytes())
     for name in (*pages_assets, "index.html", "styles.css", "i18n.json", "share-url.txt"):
         digest.update((DASHBOARD / name).read_bytes())
@@ -47,7 +50,11 @@ def main():
     style = (DASHBOARD / "styles.css").read_text(encoding="utf-8")
     (DOCS / "styles.css").write_text(
         'body { margin: 0; background: #ecf2e9; }\n'
-        '#orchard-journal { --hero-image: url("./orchard-morning.webp"); }\n\n' + style,
+        '#orchard-journal {\n'
+        '  --hero-image: url("./orchard-morning.webp");\n'
+        '  --forecast-day-image: url("./forecast-sky-day.webp");\n'
+        '  --forecast-night-image: url("./forecast-sky-night.webp");\n'
+        '}\n\n' + style,
         encoding="utf-8", newline="\n",
     )
     for name in pages_assets:
