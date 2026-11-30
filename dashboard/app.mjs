@@ -12,6 +12,7 @@ const LOCALES = {
   hak: { column: 2, tag: "hak-Hant-TW" },
 };
 const TEXT_SIZES = [100, 115, 130, 150];
+const HOME_LAYOUTS = ["patrol", "weather-first", "journal-first"];
 const TAIPEI_OFFSET = 8 * 60 * 60 * 1000;
 const FORECAST_REFRESH = 15 * 60 * 1000;
 const FORECAST_URL = "https://api.open-meteo.com/v1/forecast?" + new URLSearchParams({
@@ -74,9 +75,10 @@ function readPreferences() {
     return {
       language: Object.hasOwn(LOCALES, stored?.language) ? stored.language : "zh",
       textSize: TEXT_SIZES.includes(stored?.textSize) ? stored.textSize : 100,
+      layout: HOME_LAYOUTS.includes(stored?.layout) ? stored.layout : "patrol",
     };
   } catch {
-    return { language: "zh", textSize: 100 };
+    return { language: "zh", textSize: 100, layout: "patrol" };
   }
 }
 
@@ -258,6 +260,15 @@ export default function mount({ parentElement, data }) {
   const on = (target, type, handler) => target.addEventListener(type, handler, { signal: controller.signal });
   const language = get("#language-select");
   const textSize = get("#text-size-select");
+  const layoutSettings = get(".layout-settings");
+  const main = get("main");
+  const overview = get("#home-overview");
+  const forecastPanel = get("#forecast-panel");
+  const forecastToggle = get("#forecast-toggle");
+  const latestEntry = get("#latest-entry");
+  const filters = get("#filters");
+  const journalPage = get("#journal-page");
+  const weatherPage = get("#weather-page");
   const season = get("#season");
   const zone = get("#zone-filter");
   const crop = get("#crop-filter");
@@ -276,12 +287,14 @@ export default function mount({ parentElement, data }) {
   let noticeTimer;
   let requestedAt = 0;
   let forecast = null;
+  let forecastExpanded = false;
 
   if (hero?.startsWith("data:image/webp;base64,")) root.style.setProperty("--hero-image", `url(${hero})`);
   field("date").max = today;
   field("date").min = "1900-01-01";
   language.value = preferences.language;
   textSize.value = preferences.textSize;
+  layoutSettings.querySelector(`[value="${preferences.layout}"]`).checked = true;
 
   function applyLanguage() {
     root.lang = LOCALES[preferences.language].tag;
@@ -305,6 +318,23 @@ export default function mount({ parentElement, data }) {
   function applyTextSize() {
     root.style.setProperty("--text-scale", preferences.textSize / 100);
     root.dataset.textSize = preferences.textSize;
+  }
+
+  function applyLayout() {
+    const layout = page === "weather" ? "history" : preferences.layout;
+    if (root.dataset.layout === layout) return;
+    root.dataset.layout = layout;
+    get("#quick-entry").hidden = layout !== "patrol";
+    get("#latest-add").hidden = layout !== "journal-first";
+    latestEntry.hidden = layout === "history";
+    if (layout === "history") {
+      main.append(filters, weatherPage, overview, forecastPanel, latestEntry, journalPage);
+    } else if (layout === "journal-first") {
+      main.append(latestEntry, filters, journalPage, overview, forecastPanel, weatherPage);
+    } else {
+      main.append(overview, forecastPanel, latestEntry, filters, journalPage, weatherPage);
+    }
+    showForecast();
   }
 
   function savePreferences() {
@@ -358,15 +388,20 @@ export default function mount({ parentElement, data }) {
 
   function showForecast() {
     const panel = get("#weather-forecast");
+    const hasPreview = root.dataset.layout === "weather-first" && Boolean(forecast?.days.length);
+    const collapsed = hasPreview && !forecastExpanded;
+    forecastToggle.hidden = !hasPreview;
+    forecastToggle.setAttribute("aria-expanded", String(!collapsed));
+    forecastToggle.textContent = t(collapsed ? "forecast_expand" : "forecast_collapse");
     if (!forecast?.days.length) {
       panel.innerHTML = `<p class="muted">${e(forecast ? "forecast_unavailable" : "forecast_loading")}</p>`;
       return;
     }
     panel.innerHTML = `<p class="muted">${e("forecast_place")}</p>
-      <ol class="forecast-days" role="list">${forecast.days.map(day => {
+      <ol id="forecast-days" class="forecast-days" role="list">${forecast.days.map((day, index) => {
         const [icon, condition] = sky(day.code);
         const rain = numeric(day.chance) ? ` style="--rain-chance:${day.chance}%"` : "";
-        return `<li class="forecast-day">
+        return `<li class="forecast-day"${collapsed && index >= 3 ? " hidden" : ""}>
           <time class="forecast-date" datetime="${day.date}">${shortDate(day.date)} ${weekday.format(midnight(day.date))}</time>
           <p class="forecast-sky"><span aria-hidden="true">${icon}</span>${e(condition)}</p>
           <p class="forecast-temperature"><span class="sr-only">${e("low")} </span>${format(day.low)}<span aria-hidden="true">–</span><span class="sr-only">，${e("high")} </span>${format(day.high)} °C</p>
@@ -394,6 +429,25 @@ export default function mount({ parentElement, data }) {
     }
   }
 
+  function entryContents(entry, isExample = false) {
+    const observation = weatherByDate.get(entry.date);
+    const dayWeather = observation
+      ? `${e("station")}　${e("low")} ${format(observation.low, "°C")} · ${e("high")} ${format(observation.high, "°C")} · ${e("rainfall")} ${format(observation.rain, "mm")}`
+      : e("no_weather_day");
+    const entryText = key => isExample ? e(entry[key]) : escapeHTML(entry[key]);
+    return `<div class="entry-head"><time datetime="${entry.date}">${entry.date}</time>
+      <span class="entry-category">${e(CATEGORIES[entry.category])}</span><strong>${entryText("zone")} · ${entryText("crop")}</strong>
+      ${isExample ? "" : `<button class="entry-edit" type="button" data-edit="${escapeHTML(entry.id)}">${e("edit")}</button>`}</div>
+      <p class="entry-text">${entryText("note")}</p><p class="entry-weather">${dayWeather}</p>
+      ${entry.photo ? `<img class="entry-photo" src="${escapeHTML(entry.photo)}" loading="lazy" alt="${e("photo_alt")}">` : ""}`;
+  }
+
+  function paintLatest() {
+    const entry = entries.reduce((latest, item) => !latest || item.date > latest.date ? item : latest, null);
+    get("#latest-content").innerHTML = entry ? `<article class="entry">${entryContents(entry)}</article>`
+      : `<p class="muted">${e("latest_empty")}</p>`;
+  }
+
   function paintEntries(range, simply) {
     const isExample = examples && !entries.length;
     const active = isExample ? exampleEntries(today) : entries;
@@ -411,18 +465,9 @@ export default function mount({ parentElement, data }) {
       return;
     }
 
-    list.innerHTML = `<ol class="entry-list">${filtered.slice(0, limit).map(entry => {
-      const observation = weatherByDate.get(entry.date);
-      const dayWeather = observation
-        ? `${e("station")}　${e("low")} ${format(observation.low, "°C")} · ${e("high")} ${format(observation.high, "°C")} · ${e("rainfall")} ${format(observation.rain, "mm")}`
-        : e("no_weather_day");
-      const entryText = key => isExample ? e(entry[key]) : escapeHTML(entry[key]);
-      return `<li class="entry"><div class="entry-head"><time datetime="${entry.date}">${entry.date}</time>
-        <span class="entry-category">${e(CATEGORIES[entry.category])}</span><strong>${entryText("zone")} · ${entryText("crop")}</strong>
-        ${isExample ? "" : `<button class="entry-edit" type="button" data-edit="${escapeHTML(entry.id)}">${e("edit")}</button>`}</div>
-        <p class="entry-text">${entryText("note")}</p><p class="entry-weather">${dayWeather}</p>
-        ${entry.photo ? `<img class="entry-photo" src="${escapeHTML(entry.photo)}" loading="lazy" alt="${e("photo_alt")}">` : ""}</li>`;
-    }).join("")}</ol>${filtered.length > limit ? `<button class="button subtle" id="more-entries" type="button">${e("more")}</button>` : ""}`;
+    list.innerHTML = `<ol class="entry-list">${filtered.slice(0, limit).map(entry => (
+      `<li class="entry">${entryContents(entry, isExample)}</li>`
+    )).join("")}</ol>${filtered.length > limit ? `<button class="button subtle" id="more-entries" type="button">${e("more")}</button>` : ""}`;
   }
 
   function paintWeather(rows, buckets, context, byWeek) {
@@ -451,18 +496,22 @@ export default function mount({ parentElement, data }) {
   }
 
   function render() {
+    applyLayout();
     const period = get('input[name="period"]:checked').value;
     const byWeek = period === "months";
     const range = rangeFor(period, today);
     const rangeLabel = byWeek ? t("recent_months") : t("year_range", { start: range.start.slice(0, 4), end: range.end.slice(0, 4) });
     const context = `${rangeLabel}${season.value === "all" ? "" : ` · ${season.selectedOptions[0].textContent}`}`;
-    get("#journal-page").hidden = page !== "journal";
-    get("#weather-page").hidden = page !== "weather";
+    journalPage.hidden = page !== "journal";
+    weatherPage.hidden = page !== "weather";
     all(".diary-filter").forEach(label => { label.hidden = page !== "journal"; });
     all(".pages button").forEach(button => button.setAttribute("aria-pressed", String(page === button.dataset.page)));
     refreshFilter(zone, "zone", t("all_zones"));
     refreshFilter(crop, "crop", t("all_crops"));
-    paintEntries(range, context);
+    if (page === "journal") {
+      paintLatest();
+      paintEntries(range, context);
+    }
     const rows = weather.filter(row => inRange(row.date, range, season.value));
     paintWeather(rows, weatherBuckets(rows, byWeek), context, byWeek);
   }
@@ -491,6 +540,10 @@ export default function mount({ parentElement, data }) {
     if (button.dataset.page) {
       page = button.dataset.page;
       render();
+      if (!button.closest(".pages")) {
+        get(`.pages [data-page="${page}"]`).focus({ preventScroll: true });
+        filters.scrollIntoView({ block: "start" });
+      }
     }
     if (button.matches(".add-entry, [data-add]")) openEntry();
     if (button.dataset.edit) openEntry(button.dataset.edit);
@@ -508,6 +561,15 @@ export default function mount({ parentElement, data }) {
 
   on(get("#open-settings"), "click", () => settingsDialog.showModal());
   on(get("#close-settings"), "click", () => settingsDialog.close());
+  on(layoutSettings, "change", event => {
+    preferences.layout = event.target.value;
+    applyLayout();
+    savePreferences();
+  });
+  on(forecastToggle, "click", () => {
+    forecastExpanded = !forecastExpanded;
+    showForecast();
+  });
   on(language, "change", () => {
     preferences.language = language.value;
     applyLanguage();

@@ -1,4 +1,4 @@
-<div class="orchard-app" id="orchard-journal">
+<div class="orchard-app" id="orchard-journal" data-layout="patrol">
   <div class="shell">
     <header class="topbar glass">
       <div class="brand"><span class="brand-mark" aria-hidden="true"></span><span>山城果記<span class="brand-detail" data-i18n="subtitle">東勢果園觀察日誌</span></span></div>
@@ -21,20 +21,35 @@
           <p class="location"><span aria-hidden="true"></span> 臺中・東勢</p>
           <h1 id="orchard-title">山城果記</h1>
           <p class="hero-subtitle" data-i18n="subtitle">東勢果園觀察日誌</p>
-          <p data-i18n="intro">記下每次巡園所見，回看果樹的變化與當時的天氣。</p>
         </div>
-        <div id="weather-snapshot" class="weather-snapshot" aria-live="polite"></div>
       </section>
 
-      <section class="forecast glass card" aria-labelledby="forecast-heading">
+      <div class="home-overview" id="home-overview">
+        <section id="weather-snapshot" class="weather-snapshot glass card" data-i18n-aria="snapshot_heading" aria-label="東勢天氣摘要" aria-live="polite"></section>
+        <section class="glass card quick-entry" id="quick-entry" aria-labelledby="quick-entry-heading">
+          <h2 id="quick-entry-heading" data-i18n="quick_entry">巡園紀錄</h2>
+          <button class="button primary" type="button" data-add><span aria-hidden="true">＋</span><span data-i18n="add">新增觀察</span></button>
+        </section>
+      </div>
+
+      <section class="forecast glass card" id="forecast-panel" aria-labelledby="forecast-heading">
         <div class="card-heading">
           <h2 id="forecast-heading" data-i18n="forecast_heading">未來 7 天預報</h2>
           <a class="forecast-source" href="https://open-meteo.com/en/docs" target="_blank" rel="noopener noreferrer">Open-Meteo</a>
         </div>
         <div id="weather-forecast" aria-live="polite"><p class="muted" data-i18n="forecast_loading">正在讀取東勢預報…</p></div>
+        <button class="button subtle" type="button" id="forecast-toggle" aria-controls="forecast-days" aria-expanded="false" hidden>展開完整 7 天</button>
       </section>
 
-      <section class="filters glass" aria-label="回顧篩選" data-i18n-aria="filters">
+      <section class="glass card latest-entry" id="latest-entry" aria-labelledby="latest-heading">
+        <div class="card-heading">
+          <h2 id="latest-heading" data-i18n="latest_entry">最近一筆觀察</h2>
+          <button class="button primary" type="button" id="latest-add" data-add data-i18n="add" hidden>新增觀察</button>
+        </div>
+        <div id="latest-content"></div>
+      </section>
+
+      <section class="filters glass" id="filters" aria-label="回顧篩選" data-i18n-aria="filters">
         <fieldset class="period-control">
           <legend data-i18n="period">回顧期間</legend>
           <div class="pill periods">
@@ -130,10 +145,25 @@
 
     <dialog class="entry-dialog settings-dialog" id="settings-dialog" aria-labelledby="settings-title">
       <div class="card-heading dialog-top">
-        <h2 id="settings-title" data-i18n="preferences">閱讀設定</h2>
+        <h2 id="settings-title" data-i18n="preferences">網站設定</h2>
         <button type="button" class="button subtle" id="close-settings" data-i18n="close">關閉</button>
       </div>
       <div class="settings-fields">
+        <fieldset class="layout-settings">
+          <legend data-i18n="home_layout">首頁版面</legend>
+          <label class="layout-choice">
+            <input type="radio" name="home-layout" value="weather-first" aria-labelledby="layout-weather-label" aria-describedby="layout-weather-description">
+            <span><strong id="layout-weather-label" data-i18n="layout_weather">天氣優先</strong><small id="layout-weather-description" data-i18n="layout_weather_description">先看目前天氣與接下來 3 天，點一下展開整週。</small></span>
+          </label>
+          <label class="layout-choice">
+            <input type="radio" name="home-layout" value="journal-first" aria-labelledby="layout-journal-label" aria-describedby="layout-journal-description">
+            <span><strong id="layout-journal-label" data-i18n="layout_journal">日誌優先</strong><small id="layout-journal-description" data-i18n="layout_journal_description">先看最近一筆和觀察時間軸，隨手新增紀錄。</small></span>
+          </label>
+          <label class="layout-choice">
+            <input type="radio" name="home-layout" value="patrol" aria-labelledby="layout-patrol-label" aria-describedby="layout-patrol-description" checked>
+            <span><strong id="layout-patrol-label" data-i18n="layout_patrol">巡園首頁</strong><small id="layout-patrol-description" data-i18n="layout_patrol_description">同時看到目前天氣和新增觀察，往下看完整預報。</small></span>
+          </label>
+        </fieldset>
         <label class="select-field"><span data-i18n="language">語言</span>
           <select id="language-select" autofocus>
             <option value="zh" lang="zh-Hant-TW">華語</option>
