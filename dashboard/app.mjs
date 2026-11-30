@@ -15,6 +15,9 @@ const TEXT_SIZES = [100, 115, 130, 150];
 const HOME_LAYOUTS = ["patrol", "weather-first", "journal-first"];
 const TAIPEI_OFFSET = 8 * 60 * 60 * 1000;
 const FORECAST_REFRESH = 15 * 60 * 1000;
+const VOICE_DURATION = 45_000;
+const VOICE_MAX_BYTES = 480_000;
+const VOICE_FORMATS = ["audio/mp4;codecs=mp4a.40.2", "audio/mp4", "audio/webm;codecs=opus", "audio/ogg;codecs=opus"];
 const FORECAST_URL = "https://api.open-meteo.com/v1/forecast?" + new URLSearchParams({
   latitude: "24.246428", longitude: "120.833047", timezone: "Asia/Taipei",
   current: "temperature_2m,weather_code,is_day",
@@ -193,14 +196,20 @@ function exampleEntries(today) {
   ].map(({ days, ...entry }, index) => ({ ...entry, id: `example-${index}`, date: shiftDays(today, -days) }));
 }
 
+function validVoice(value) {
+  return typeof value === "string" && value.length <= Math.ceil(VOICE_MAX_BYTES / 3) * 4 + 32
+    && /^data:audio\/(webm|mp4|ogg);base64,[a-zA-Z0-9+/]+={0,2}$/.test(value);
+}
+
 function validEntry(entry, today) {
+  const audio = entry?.audio ?? "";
   return entry && typeof entry.id === "string" && /^[a-zA-Z0-9_-]{1,80}$/.test(entry.id)
     && typeof entry.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(entry.date)
     && numeric(midnight(entry.date)) && iso(midnight(entry.date)) === entry.date && entry.date <= today
     && typeof entry.category === "string" && Object.hasOwn(CATEGORIES, entry.category)
-    && [[entry.zone, 40], [entry.crop, 40], [entry.note, 1200]].every(([value, limit]) => (
-      typeof value === "string" && value.trim().length > 0 && value.length <= limit
-    ))
+    && [entry.zone, entry.crop].every(value => typeof value === "string" && value.trim().length > 0 && value.length <= 40)
+    && typeof entry.note === "string" && entry.note.length <= 1200 && (entry.note.trim() || audio)
+    && (audio === "" || validVoice(audio))
     && (!entry.photo || (typeof entry.photo === "string" && entry.photo.length <= 380_000
       && /^data:image\/(jpeg|png|webp);base64,[a-zA-Z0-9+/]+={0,2}$/.test(entry.photo)));
 }
@@ -215,6 +224,18 @@ function readJournal(today) {
 
 function saveJournal(entries) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+}
+
+function voiceData(chunks, mimeType) {
+  const blob = new Blob(chunks, { type: mimeType.split(";")[0].trim() });
+  if (!blob.size) return Promise.reject(new Error("voice_empty"));
+  if (blob.size > VOICE_MAX_BYTES) return Promise.reject(new Error("voice_too_large"));
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => validVoice(reader.result) ? resolve(reader.result) : reject(new Error("voice_record_error"));
+    reader.onerror = () => reject(new Error("voice_record_error"));
+    reader.readAsDataURL(blob);
+  });
 }
 
 async function photoData(file) {
@@ -283,6 +304,16 @@ export default function mount({ parentElement, data }) {
   const form = get("#entry-form");
   const message = get("#form-message");
   const field = name => form.elements.namedItem(name);
+  const note = field("note");
+  const submit = get('#entry-form button[type="submit"]');
+  const recordButton = get("#record-note");
+  const dictateButton = get("#dictate-note");
+  const removeVoice = get("#remove-voice");
+  const voicePreview = get("#voice-preview");
+  const voicePlayer = voicePreview.querySelector("audio");
+  const voiceStatus = get("#voice-status");
+  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const canRecord = Boolean(window.MediaRecorder && navigator.mediaDevices?.getUserMedia);
   let entries = [];
   let page = "journal";
   let limit = 12;
@@ -293,6 +324,9 @@ export default function mount({ parentElement, data }) {
   let forecast = null;
   let forecastExpanded = false;
   let forecastPaused = false;
+  let saving = false;
+  let draftAudio = "";
+  let voiceSession = null;
 
   for (const [property, image] of [["--hero-image", hero], ["--forecast-day-image", forecastImages?.day], ["--forecast-night-image", forecastImages?.night]]) {
     if (image?.startsWith("data:image/webp;base64,")) root.style.setProperty(property, `url(${image})`);
@@ -464,7 +498,8 @@ export default function mount({ parentElement, data }) {
     return `<div class="entry-head"><time datetime="${entry.date}">${entry.date}</time>
       <span class="entry-category">${e(CATEGORIES[entry.category])}</span><strong>${entryText("zone")} · ${entryText("crop")}</strong>
       ${isExample ? "" : `<button class="entry-edit" type="button" data-edit="${escapeHTML(entry.id)}">${e("edit")}</button>`}</div>
-      <p class="entry-text">${entryText("note")}</p><p class="entry-weather">${dayWeather}</p>
+      ${entry.note ? `<p class="entry-text">${entryText("note")}</p>` : ""}<p class="entry-weather">${dayWeather}</p>
+      ${entry.audio ? `<audio class="entry-audio" controls preload="none" aria-label="${e("voice_heading")}" src="${escapeHTML(entry.audio)}"></audio>` : ""}
       ${entry.photo ? `<img class="entry-photo" src="${escapeHTML(entry.photo)}" loading="lazy" alt="${e("photo_alt")}">` : ""}`;
   }
 
@@ -542,13 +577,148 @@ export default function mount({ parentElement, data }) {
     paintWeather(rows, weatherBuckets(rows, byWeek), context, byWeek);
   }
 
+  function showVoiceStatus(key) {
+    voiceStatus.textContent = key ? t(key) : "";
+  }
+
+  function refreshVoiceButtons() {
+    for (const [button, kind, available] of [[recordButton, "record", canRecord], [dictateButton, "dictate", Boolean(Recognition)]]) {
+      const active = voiceSession?.kind === kind;
+      button.hidden = !available;
+      button.disabled = saving || Boolean(voiceSession && (!active || voiceSession.stopping));
+      button.dataset.active = String(active);
+      button.textContent = t(active ? `voice_stop_${kind}` : `voice_${kind}`);
+    }
+    get("#voice-record-hint").hidden = !canRecord;
+    get("#voice-dictate-hint").hidden = !Recognition;
+    removeVoice.disabled = submit.disabled = saving || Boolean(voiceSession);
+  }
+
+  function setDraftAudio(audio) {
+    draftAudio = audio;
+    note.required = !audio;
+    voicePreview.hidden = !audio;
+    if (audio) voicePlayer.src = audio;
+    else if (voicePlayer.hasAttribute("src")) {
+      voicePlayer.pause();
+      voicePlayer.removeAttribute("src");
+      voicePlayer.load();
+    }
+  }
+
+  function finishVoice(session, status) {
+    if (!session || voiceSession !== session) return;
+    voiceSession = null;
+    clearTimeout(session.timer);
+    try { session.release?.(); } catch { /* The capture may already have ended. */ }
+    refreshVoiceButtons();
+    showVoiceStatus(status);
+  }
+
+  function beginVoice(kind) {
+    voicePlayer.pause();
+    voiceSession = { kind };
+    refreshVoiceButtons();
+    showVoiceStatus("voice_waiting");
+    return voiceSession;
+  }
+
+  function stopVoice() {
+    const session = voiceSession;
+    if (!session || session.stopping) return;
+    if (!session.stop) {
+      finishVoice(session);
+      return;
+    }
+    session.stopping = true;
+    clearTimeout(session.timer);
+    refreshVoiceButtons();
+    showVoiceStatus("voice_processing");
+    const failure = session.kind === "record" ? "voice_record_error" : "voice_dictate_error";
+    session.timer = setTimeout(() => finishVoice(session, failure), 5000);
+    try { session.stop(); } catch { finishVoice(session, failure); }
+  }
+
+  async function startRecording() {
+    const session = beginVoice("record");
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const disconnect = () => stream.getTracks().forEach(track => track.stop());
+      if (voiceSession !== session || !dialog.open) {
+        disconnect();
+        return;
+      }
+      session.release = disconnect;
+      const mimeType = VOICE_FORMATS.find(format => MediaRecorder.isTypeSupported?.(format));
+      const recorder = new MediaRecorder(stream, { mimeType, audioBitsPerSecond: 32_000 });
+      const chunks = [];
+      session.stop = () => { if (recorder.state !== "inactive") recorder.stop(); };
+      session.release = () => {
+        try { session.stop(); } finally { disconnect(); }
+      };
+      on(recorder, "dataavailable", event => { if (event.data.size) chunks.push(event.data); });
+      on(recorder, "error", () => finishVoice(session, "voice_record_error"));
+      on(recorder, "stop", async () => {
+        disconnect();
+        try {
+          if (voiceSession !== session || !dialog.open) return;
+          const audio = await voiceData(chunks, chunks[0]?.type || recorder.mimeType || mimeType || "");
+          if (voiceSession !== session || !dialog.open) return;
+          setDraftAudio(audio);
+          finishVoice(session, "voice_recorded");
+        } catch (error) {
+          finishVoice(session, ["voice_empty", "voice_too_large"].includes(error.message) ? error.message : "voice_record_error");
+        }
+      });
+      recorder.start();
+      showVoiceStatus("voice_recording");
+      session.timer = setTimeout(stopVoice, VOICE_DURATION);
+    } catch (error) {
+      finishVoice(session, error.name === "NotAllowedError" ? "voice_allow_mic" : "voice_record_error");
+    }
+  }
+
+  function startDictation() {
+    const session = beginVoice("dictate");
+    try {
+      const recognition = new Recognition();
+      recognition.lang = "zh-TW";
+      recognition.continuous = true;
+      session.stop = () => recognition.stop();
+      session.release = () => recognition.abort();
+      on(recognition, "start", () => { if (voiceSession === session && !session.stopping) showVoiceStatus("voice_dictating"); });
+      on(recognition, "result", event => {
+        if (voiceSession !== session || !dialog.open) return;
+        const text = Array.from(event.results).slice(event.resultIndex).filter(result => result.isFinal)
+          .map(result => result[0].transcript.trim()).filter(Boolean).join("");
+        if (!text) return;
+        note.value = [note.value.trimEnd(), text].filter(Boolean).join("\n").slice(0, note.maxLength);
+        session.result = note.value.length >= note.maxLength ? "voice_text_limit" : "voice_transcribed";
+        if (session.result === "voice_text_limit") stopVoice();
+      });
+      on(recognition, "error", event => {
+        if (event.error === "not-allowed" || event.error === "service-not-allowed") finishVoice(session, "voice_allow_mic");
+        else finishVoice(session, event.error === "no-speech" ? "voice_empty" : "voice_dictate_error");
+      });
+      on(recognition, "end", () => finishVoice(session, session.result || "voice_empty"));
+      recognition.start();
+      session.timer = setTimeout(stopVoice, VOICE_DURATION);
+    } catch {
+      finishVoice(session, "voice_dictate_error");
+    }
+  }
+
   function openEntry(id = null) {
     if (dialog.open) return;
+    finishVoice(voiceSession);
     const entry = entries.find(entry => entry.id === id);
     const context = entry ?? entries[0];
     editingId = entry?.id || null;
     message.textContent = "";
     form.reset();
+    setDraftAudio(entry?.audio || "");
+    refreshVoiceButtons();
+    showVoiceStatus(canRecord || Recognition ? "" : "voice_unsupported");
     field("date").value = entry?.date || today;
     if (entry) {
       field("category").value = entry.category;
@@ -577,7 +747,7 @@ export default function mount({ parentElement, data }) {
     }
     if (button.matches(".add-entry, [data-add]")) openEntry();
     if (button.dataset.edit) openEntry(button.dataset.edit);
-    if (button.id === "cancel-entry" && !get('#entry-form button[type="submit"]').disabled) dialog.close();
+    if (button.id === "cancel-entry" && !saving) dialog.close();
     if (button.id === "toggle-examples") { examples = !examples; render(); }
     if (button.id === "more-entries") { limit += 12; render(); }
   });
@@ -651,23 +821,36 @@ export default function mount({ parentElement, data }) {
     });
   }
 
-  const submit = get('#entry-form button[type="submit"]');
+  on(recordButton, "click", () => { if (voiceSession) stopVoice(); else startRecording(); });
+  on(dictateButton, "click", () => { if (voiceSession) stopVoice(); else startDictation(); });
+  on(removeVoice, "click", () => {
+    setDraftAudio("");
+    showVoiceStatus("");
+    note.focus();
+  });
   on(get("#clear-entry-context"), "click", () => {
     field("zone").value = "";
     field("crop").value = "";
     field("zone").focus();
     get("#entry-prefill").hidden = true;
   });
-  on(dialog, "cancel", event => { if (submit.disabled) event.preventDefault(); });
+  on(dialog, "close", () => {
+    if (dialog.open) return;
+    finishVoice(voiceSession);
+    setDraftAudio("");
+  });
+  on(dialog, "cancel", event => { if (saving) event.preventDefault(); });
   on(form, "submit", async event => {
     event.preventDefault();
-    if (submit.disabled) return;
+    if (saving || voiceSession) return;
     message.textContent = "";
-    submit.disabled = true;
+    saving = true;
+    refreshVoiceButtons();
     const fields = new FormData(form);
     const id = editingId || crypto.randomUUID();
     const entry = { id };
     for (const name of ["date", "category", "zone", "crop", "note"]) entry[name] = String(fields.get(name)).trim();
+    if (draftAudio) entry.audio = draftAudio;
     try {
       entry.photo = await photoData(fields.get("photo"));
       const latest = readJournal(today);
@@ -691,7 +874,8 @@ export default function mount({ parentElement, data }) {
       const errorKey = error.name === "QuotaExceededError" ? "quota_error" : error.message;
       message.textContent = t(Object.hasOwn(messages, errorKey) ? errorKey : "storage_unavailable");
     } finally {
-      submit.disabled = false;
+      saving = false;
+      refreshVoiceButtons();
     }
   });
 
@@ -745,6 +929,7 @@ export default function mount({ parentElement, data }) {
   const forecastTimer = setInterval(refreshForecast, FORECAST_REFRESH);
   refreshForecast();
   return () => {
+    finishVoice(voiceSession);
     controller.abort();
     clearTimeout(noticeTimer);
     clearInterval(forecastTimer);

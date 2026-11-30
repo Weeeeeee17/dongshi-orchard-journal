@@ -145,6 +145,20 @@
           <p class="muted" data-i18n="entry_prefill">已帶入上次的園區與作物，可直接修改。</p>
           <button class="button subtle" type="button" id="clear-entry-context" data-i18n="clear_entry_context">清空兩欄</button>
         </div>
+        <fieldset class="voice-field">
+          <legend data-i18n="voice_heading">語音紀錄</legend>
+          <div class="voice-actions">
+            <button class="button subtle" type="button" id="record-note" hidden>錄音</button>
+            <button class="button subtle" type="button" id="dictate-note" hidden>華語轉文字</button>
+          </div>
+          <p class="muted" id="voice-record-hint" data-i18n="voice_record_hint" hidden>錄音可直接儲存成日誌，每筆最多 45 秒，語言不限。</p>
+          <p class="muted" id="voice-dictate-hint" data-i18n="voice_dictate_hint" hidden>轉文字可能使用瀏覽器的線上辨識服務。</p>
+          <p id="voice-status" class="voice-status" role="status"></p>
+          <div class="voice-preview" id="voice-preview" hidden>
+            <audio controls preload="none" aria-label="預聽錄音" data-i18n-aria="voice_preview"></audio>
+            <button class="button subtle" type="button" id="remove-voice" data-i18n="voice_remove">移除錄音</button>
+          </div>
+        </fieldset>
         <label><span data-i18n="entry_note">記錄內容</span><textarea name="note" rows="4" maxlength="1200" placeholder="今天看到了什麼？做了什麼？" data-i18n-placeholder="note_example" required></textarea></label>
         <label><span data-i18n="photo">照片（選填）</span><input type="file" name="photo" accept="image/jpeg,image/png,image/webp"></label>
         <p id="form-message" class="form-message" role="alert"></p>
