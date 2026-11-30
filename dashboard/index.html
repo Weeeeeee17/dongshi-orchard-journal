@@ -136,6 +136,10 @@
           <label><span data-i18n="zone">果園區塊</span><input name="zone" list="known-zones" placeholder="例如 山腳 A 區" data-i18n-placeholder="zone_example" maxlength="40" required><datalist id="known-zones"></datalist></label>
           <label><span data-i18n="crop">作物</span><input name="crop" list="known-crops" placeholder="例如 甜柿" data-i18n-placeholder="crop_example" maxlength="40" required><datalist id="known-crops"></datalist></label>
         </div>
+        <div class="entry-prefill" id="entry-prefill" hidden>
+          <p class="muted" data-i18n="entry_prefill">已帶入上次的園區與作物，可直接修改。</p>
+          <button class="button subtle" type="button" id="clear-entry-context" data-i18n="clear_entry_context">清空兩欄</button>
+        </div>
         <label><span data-i18n="entry_note">記錄內容</span><textarea name="note" rows="4" maxlength="1200" placeholder="今天看到了什麼？做了什麼？" data-i18n-placeholder="note_example" required></textarea></label>
         <label><span data-i18n="photo">照片（選填）</span><input type="file" name="photo" accept="image/jpeg,image/png,image/webp"></label>
         <p id="form-message" class="form-message" role="alert"></p>

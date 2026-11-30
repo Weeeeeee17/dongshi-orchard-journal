@@ -243,6 +243,12 @@
 .orchard-app .entry-dialog textarea { resize: vertical; }
 .orchard-app .dialog-top { align-items: center; margin: 0; }
 .orchard-app .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px 12px; }
+.orchard-app .entry-prefill {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 12px;
+  padding: 4px 8px 4px 12px; border-radius: 12px; background: #e8f1e2;
+}
+.orchard-app .entry-prefill .muted { margin-top: 0; }
+.orchard-app .entry-prefill .button { min-height: 44px; }
 .orchard-app .dialog-footer { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
 .orchard-app .settings-dialog { width: min(calc(100% - 24px), 420px); }
 .orchard-app .settings-fields { display: grid; gap: 14px; margin-top: 17px; }

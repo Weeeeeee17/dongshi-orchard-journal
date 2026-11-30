@@ -519,17 +519,21 @@ export default function mount({ parentElement, data }) {
   function openEntry(id = null) {
     if (dialog.open) return;
     const entry = entries.find(entry => entry.id === id);
+    const context = entry ?? entries[0];
     editingId = entry?.id || null;
     message.textContent = "";
     form.reset();
     field("date").value = entry?.date || today;
-    for (const key of ["category", "zone", "crop", "note"]) {
-      if (entry) field(key).value = entry[key];
+    if (entry) {
+      field("category").value = entry.category;
+      field("note").value = entry.note;
     }
     for (const [fieldName, listId] of [["zone", "#known-zones"], ["crop", "#known-crops"]]) {
+      if (context) field(fieldName).value = context[fieldName];
       const values = [...new Set(entries.map(entry => entry[fieldName]))];
       get(listId).replaceChildren(...values.map(value => new Option(value, value)));
     }
+    get("#entry-prefill").hidden = Boolean(entry) || !context;
     get("#entry-title").textContent = t(entry ? "edit_entry" : "add");
     dialog.showModal();
   }
@@ -609,6 +613,12 @@ export default function mount({ parentElement, data }) {
   }
 
   const submit = get('#entry-form button[type="submit"]');
+  on(get("#clear-entry-context"), "click", () => {
+    field("zone").value = "";
+    field("crop").value = "";
+    field("zone").focus();
+    get("#entry-prefill").hidden = true;
+  });
   on(dialog, "cancel", event => { if (submit.disabled) event.preventDefault(); });
   on(form, "submit", async event => {
     event.preventDefault();
