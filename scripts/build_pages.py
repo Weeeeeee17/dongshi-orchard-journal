@@ -27,6 +27,7 @@ def main():
     digest = hashlib.sha256(WEATHER.read_bytes())
     for name in (*pages_assets, "index.html", "styles.css", "i18n.json", "share-url.txt"):
         digest.update((DASHBOARD / name).read_bytes())
+    digest.update((DASHBOARD / "climate-1976-2025.json.gz").read_bytes())
     version = digest.hexdigest()[:12]
     (DOCS / "index.html").write_text(
         f"""<!doctype html>
@@ -66,6 +67,9 @@ def main():
             for row in csv.DictReader(file)
         ]
     (DOCS / "weather.json").write_text(json.dumps(rows, separators=(",", ":")) + "\n", encoding="utf-8", newline="\n")
+    import gzip
+    with gzip.open(DASHBOARD / "climate-1976-2025.json.gz", "rb") as source:
+        (DOCS / "climate-1976-2025.json").write_bytes(source.read())
     (DOCS / ".nojekyll").touch()
     print(f"Built {DOCS} with {len(rows)} daily observations")
 
