@@ -412,7 +412,7 @@ export default function mount({ parentElement, data }) {
   }
 
   function applyLayout() {
-    const layout = page === "journal" ? preferences.layout : "history";
+    const layout = page === "weather" ? "history" : preferences.layout;
     if (root.dataset.layout === layout) return;
     root.dataset.layout = layout;
     get("#quick-entry").hidden = layout !== "patrol";
@@ -635,12 +635,6 @@ export default function mount({ parentElement, data }) {
     const context = `${rangeLabel}${season.value === "all" ? "" : ` · ${season.selectedOptions[0].textContent}`}`;
     journalPage.hidden = page !== "journal";
     weatherPage.hidden = page !== "weather";
-    const showPartner = page === "assistant";
-    get("#partner-page").hidden = !showPartner;
-    overview.hidden = showPartner;
-    filters.hidden = showPartner;
-    const partnerFrame = get("#partner-frame");
-    if (showPartner && !partnerFrame.hasAttribute("src")) partnerFrame.src = get("#partner-link").href;
     all(".diary-filter").forEach(label => { label.hidden = page !== "journal"; });
     all(".pages button").forEach(button => button.setAttribute("aria-pressed", String(page === button.dataset.page)));
     refreshFilter(zone, "zone", t("all_zones"));

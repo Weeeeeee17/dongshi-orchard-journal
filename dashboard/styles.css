@@ -62,8 +62,6 @@
   transform: rotate(-25deg);
 }
 .orchard-app .topbar > .pages { grid-area: pages; justify-self: start; }
-.orchard-app #partner-frame { display: block; width: 100%; height: 78vh; margin-top: 12px; border: 1px solid var(--rule); border-radius: 12px; background: white; }
-.orchard-app .pages { max-width: 100%; flex-wrap: wrap; }
 .orchard-app .button.settings-trigger {
   grid-area: settings; justify-self: end; gap: 6px; min-height: 44px;
   background: linear-gradient(145deg, #fffffff2, #e1ebe4);
