@@ -13,6 +13,11 @@ const LOCALES = {
 };
 const TEXT_SIZES = [100, 115, 130, 150];
 const HOME_LAYOUTS = ["patrol", "weather-first", "journal-first"];
+const PRACTICE_SCENARIOS = {
+  "warm-night": { high: 30, low: 24.5, prompt: "practice_warm_night_prompt" },
+  heat: { high: 36.2, low: 25, prompt: "practice_heat_prompt" },
+  cold: { high: 23.6, low: 9.4, prompt: "practice_cold_prompt" },
+};
 const TAIPEI_OFFSET = 8 * 60 * 60 * 1000;
 const FORECAST_REFRESH = 15 * 60 * 1000;
 const VOICE_DURATION = 45_000;
@@ -302,6 +307,13 @@ export default function mount({ parentElement, data }) {
   const crop = get("#crop-filter");
   const tempMetric = get("#temperature-metric");
   const dialog = get("#entry-dialog");
+  const practiceDialog = get("#practice-dialog");
+  const practiceForm = get("#practice-form");
+  const practiceField = name => practiceForm.elements.namedItem(name);
+  const practiceScenario = practiceField("scenario");
+  const practiceHigh = practiceField("high");
+  const practiceLow = practiceField("low");
+  const practiceResult = get("#practice-result");
   const settingsDialog = get("#settings-dialog");
   const shareSettings = get("#share-settings");
   const form = get("#entry-form");
@@ -370,7 +382,7 @@ export default function mount({ parentElement, data }) {
     if (root.dataset.layout === layout) return;
     root.dataset.layout = layout;
     get("#quick-entry").hidden = layout !== "patrol";
-    get("#latest-add").hidden = layout === "patrol" || layout === "history";
+    get("#latest-actions").hidden = layout === "patrol" || layout === "history";
     latestEntry.hidden = layout === "history";
     if (layout === "history") {
       main.append(filters, weatherPage, overview, latestEntry, journalPage);
@@ -738,6 +750,46 @@ export default function mount({ parentElement, data }) {
     dialog.showModal();
   }
 
+  function clearPracticeResult() {
+    practiceLow.setCustomValidity("");
+    practiceResult.hidden = true;
+  }
+
+  function applyPracticeScenario() {
+    const { high, low } = PRACTICE_SCENARIOS[practiceScenario.value];
+    practiceHigh.value = high;
+    practiceLow.value = low;
+    clearPracticeResult();
+  }
+
+  on(practiceForm, "input", clearPracticeResult);
+  on(practiceScenario, "change", applyPracticeScenario);
+  on(practiceForm, "submit", event => {
+    event.preventDefault();
+    const high = practiceHigh.valueAsNumber;
+    const low = practiceLow.valueAsNumber;
+    const difference = dailyTemperatureRange({ high, low });
+    if (difference === null) {
+      practiceLow.setCustomValidity(t("practice_invalid_range"));
+      practiceLow.reportValidity();
+      return;
+    }
+    const scenarioName = practiceScenario.selectedOptions[0].textContent;
+    get("#practice-result-weather").textContent = [
+      scenarioName,
+      `${t("high")} ${format(high, "°C")}`,
+      `${t("low")} ${format(low, "°C")}`,
+      `${t("short_dtr")} ${format(difference, "°C")}`,
+    ].join(" · ");
+    get("#practice-result-prompt").textContent = t(PRACTICE_SCENARIOS[practiceScenario.value].prompt);
+    const observation = practiceField("note").value.trim();
+    const resultNote = get("#practice-result-note");
+    resultNote.textContent = observation ? `${t("entry_note")}：${observation}` : "";
+    resultNote.hidden = !observation;
+    practiceResult.hidden = false;
+  });
+  on(get("#close-practice"), "click", () => practiceDialog.close());
+
   on(root, "click", event => {
     const button = event.target.closest("button");
     if (!button) return;
@@ -750,6 +802,11 @@ export default function mount({ parentElement, data }) {
       }
     }
     if (button.matches("[data-add]")) openEntry();
+    if (button.matches("[data-practice]")) {
+      practiceForm.reset();
+      applyPracticeScenario();
+      practiceDialog.showModal();
+    }
     if (button.dataset.edit) openEntry(button.dataset.edit);
     if (button.id === "cancel-entry" && !saving) dialog.close();
     if (button.id === "toggle-examples") { examples = !examples; render(); }
@@ -935,6 +992,6 @@ export default function mount({ parentElement, data }) {
     controller.abort();
     clearTimeout(noticeTimer);
     clearInterval(forecastTimer);
-    for (const modal of [dialog, settingsDialog]) if (modal.open) modal.close();
+    for (const modal of [dialog, practiceDialog, settingsDialog]) if (modal.open) modal.close();
   };
 }
