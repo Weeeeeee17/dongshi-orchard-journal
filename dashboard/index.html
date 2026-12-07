@@ -100,7 +100,10 @@
       </div>
 
       <div id="weather-page" hidden>
-        <div class="weather-heading"><h2 data-i18n="weather">氣象回顧</h2><p class="muted" id="weather-period"></p></div>
+        <div class="weather-heading card-heading">
+          <div><h2 data-i18n="weather">氣象回顧</h2><p class="muted" id="weather-period"></p></div>
+          <button type="button" class="button subtle" id="open-climate" aria-controls="climate-details" data-i18n="climate_heading">長期氣候趨勢</button>
+        </div>
         <div id="weather-metrics" class="metric-grid"></div>
         <div class="weather-grid">
           <section class="glass card" aria-labelledby="temperature-heading">
@@ -119,6 +122,26 @@
         <details class="glass card reading-details">
           <summary data-i18n="weather_details">查看氣象數值與資料天數</summary>
           <div id="weather-table"></div>
+        </details>
+        <details class="glass card reading-details" id="climate-details">
+          <summary id="climate-title" data-i18n="climate_heading">長期氣候趨勢</summary>
+          <p class="muted" id="climate-period"></p>
+          <p class="muted" data-i18n="climate_coverage_note">看全部可用年份。統計期間結束後，且有效日達 90% 才顯示數值。表格列出有效日數。</p>
+          <div class="climate-grid">
+            <section aria-labelledby="climate-mean-heading">
+              <h3 id="climate-mean-heading" data-i18n="annualMean">年平均氣溫</h3>
+              <div id="climate-annualMean-chart"></div>
+            </section>
+            <section aria-labelledby="climate-autumn-heading">
+              <h3 id="climate-autumn-heading" data-i18n="autumnRange">秋季平均日夜溫差</h3>
+              <div id="climate-autumnRange-chart"></div>
+            </section>
+            <section aria-labelledby="climate-summer-heading">
+              <h3 id="climate-summer-heading" data-i18n="summerHeat">夏季最高溫達 35°C 的觀測日數</h3>
+              <div id="climate-summerHeat-chart"></div>
+            </section>
+          </div>
+          <div id="climate-table"></div>
         </details>
       </div>
     </main>

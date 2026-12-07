@@ -257,6 +257,8 @@
 .orchard-app .metric strong { font-size: calc(1.625rem * var(--text-scale)); font-weight: 760; font-variant-numeric: tabular-nums; }
 .orchard-app .metric strong span { font-size: calc(0.9375rem * var(--text-scale)); }
 .orchard-app .reading-details { margin-top: 14px; }
+.orchard-app .climate-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 16px; margin: 14px 0; }
+.orchard-app .climate-coverage { display: block; color: var(--muted); }
 .orchard-app summary { cursor: pointer; font-size: calc(0.875rem * var(--text-scale)); font-weight: 700; color: #285641; }
 .orchard-app .table-wrap { overflow-x: auto; margin-top: 8px; }
 .orchard-app table { border-collapse: collapse; width: 100%; text-align: left; font-size: calc(0.875rem * var(--text-scale)); }

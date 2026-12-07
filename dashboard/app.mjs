@@ -142,9 +142,41 @@ function weatherBuckets(rows, byWeek) {
   }));
 }
 
+function climateYears(rows, today) {
+  if (!rows.length) return [];
+  const groups = new Map();
+  for (const row of rows) {
+    const year = row.date.slice(0, 4);
+    if (!groups.has(year)) groups.set(year, []);
+    groups.get(year).push(row);
+  }
+  const firstYear = Number(rows[0].date.slice(0, 4));
+  const lastYear = Number(rows.at(-1).date.slice(0, 4));
+  return Array.from({ length: lastYear - firstYear + 1 }, (_, index) => {
+    const year = String(firstYear + index);
+    const days = groups.get(year) || [];
+    const yearly = statistics(days);
+    const autumn = statistics(days.filter(row => row.date >= `${year}-09-01` && row.date < `${year}-12-01`));
+    const summerHighs = days.filter(row => row.date >= `${year}-06-01` && row.date < `${year}-09-01`)
+      .map(row => row.high).filter(numeric);
+    const nextYear = `${Number(year) + 1}-01-01`;
+    const yearDays = (midnight(nextYear) - midnight(`${year}-01-01`)) / 86_400_000;
+    return {
+      label: year, dates: year, yearDays,
+      annualMean: today >= nextYear && yearly.meanDays >= yearDays * 0.9 ? yearly.mean : null,
+      meanDays: yearly.meanDays,
+      autumnRange: today >= `${year}-12-01` && autumn.dtrDays >= 91 * 0.9 ? autumn.dtr : null,
+      autumnDays: autumn.dtrDays,
+      summerHeat: today >= `${year}-09-01` && summerHighs.length >= 92 * 0.9
+        ? summerHighs.filter(high => high >= 35).length : null,
+      summerDays: summerHighs.length,
+    };
+  });
+}
+
 function chartMarkup(points, metric, t) {
-  const bars = metric === "rain";
-  const unit = bars ? "mm" : "°C";
+  const bars = metric === "rain" || metric === "summerHeat";
+  const unit = metric === "rain" ? "mm" : metric === "summerHeat" ? t("days_unit") : "°C";
   const available = points.map(point => point[metric]).filter(numeric);
   if (!available.length) return `<p class="empty">${escapeHTML(t("no_weather_period"))}</p>`;
   const label = t(metric);
@@ -286,6 +318,7 @@ export default function mount({ parentElement, data }) {
   const weather = observations.map(([date, mean, high, low, rain]) => ({ date, mean, high, low, rain }));
   const weatherByDate = new Map(weather.map(row => [row.date, row]));
   const latestObservation = weather.findLast(row => row.date <= today);
+  const climate = climateYears(weather.filter(row => row.date <= today), today);
   const controller = new AbortController();
   const on = (target, type, handler) => target.addEventListener(type, handler, { signal: controller.signal });
   const language = get("#language-select");
@@ -302,6 +335,7 @@ export default function mount({ parentElement, data }) {
   const filters = get("#filters");
   const journalPage = get("#journal-page");
   const weatherPage = get("#weather-page");
+  const climateDetails = get("#climate-details");
   const season = get("#season");
   const zone = get("#zone-filter");
   const crop = get("#crop-filter");
@@ -547,11 +581,31 @@ export default function mount({ parentElement, data }) {
     )).join("")}</ol>${filtered.length > limit ? `<button class="button subtle" id="more-entries" type="button">${e("more")}</button>` : ""}`;
   }
 
+  function paintClimate() {
+    get("#climate-period").textContent = latestObservation
+      ? t("climate_period", { start: weather[0].date, end: latestObservation.date })
+      : t("no_weather_period");
+    for (const metric of ["annualMean", "autumnRange", "summerHeat"]) {
+      get(`#climate-${metric}-chart`).innerHTML = chartMarkup(climate, metric, t);
+    }
+    const cell = (value, unit, valid, total) =>
+      `<td>${format(value, unit)}<small class="climate-coverage">${valid}/${total} ${e("days_unit")}</small></td>`;
+    get("#climate-table").innerHTML = climate.length ? `<div class="table-wrap"><table>
+      <thead><tr><th scope="col">${e("climate_year")}</th><th scope="col">${e("annualMean")}</th>
+      <th scope="col">${e("autumnRange")}</th><th scope="col">${e("summerHeat")}</th></tr></thead>
+      <tbody>${climate.map(year => `<tr><th scope="row">${year.label}</th>
+        ${cell(year.annualMean, "°C", year.meanDays, year.yearDays)}
+        ${cell(year.autumnRange, "°C", year.autumnDays, 91)}
+        ${cell(year.summerHeat, e("days_unit"), year.summerDays, 92)}</tr>`).join("")}</tbody>
+      </table></div>` : "";
+  }
+
   function paintWeather(rows, buckets, context, byWeek) {
     const interval = t(byWeek ? "weekly" : "yearly");
     get("#context-period").textContent = `${context} · ${interval}${t("average")}（°C）`;
     get("#context-chart").innerHTML = chartMarkup(buckets, "mean", t);
     if (page !== "weather") return;
+    if (climateDetails.open) paintClimate();
 
     const stats = statistics(rows);
     const latest = rows.at(-1)?.date;
@@ -789,6 +843,12 @@ export default function mount({ parentElement, data }) {
     practiceResult.hidden = false;
   });
   on(get("#close-practice"), "click", () => practiceDialog.close());
+  on(climateDetails, "toggle", () => { if (climateDetails.open) paintClimate(); });
+  on(get("#open-climate"), "click", () => {
+    climateDetails.open = true;
+    get("#climate-title").focus({ preventScroll: true });
+    climateDetails.scrollIntoView({ block: "start" });
+  });
 
   on(root, "click", event => {
     const button = event.target.closest("button");
