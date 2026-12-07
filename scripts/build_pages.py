@@ -22,7 +22,7 @@ def main():
     share_url = (DASHBOARD / "share-url.txt").read_text(encoding="utf-8").strip()
     pages_assets = (
         "app.mjs", "pages.mjs", "orchard-morning.webp", "forecast-sky-day.webp", "forecast-sky-night.webp",
-        "share-qr.png", "favicon.png",
+        "share-qr.png", "favicon.png", "climate.html",
     )
     digest = hashlib.sha256(WEATHER.read_bytes())
     for name in (*pages_assets, "index.html", "styles.css", "i18n.json", "share-url.txt"):
