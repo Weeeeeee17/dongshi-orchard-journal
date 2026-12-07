@@ -107,10 +107,13 @@ function average(values) {
   return values.length ? values.reduce((total, value) => total + value, 0) / values.length : null;
 }
 
+function dailyTemperatureRange({ high, low }) {
+  return numeric(high) && numeric(low) && high >= low ? high - low : null;
+}
+
 function statistics(rows) {
   const means = rows.map(({ mean }) => mean).filter(numeric);
-  const differences = rows.filter(({ high, low }) => numeric(high) && numeric(low) && high >= low)
-    .map(({ high, low }) => high - low);
+  const differences = rows.map(dailyTemperatureRange).filter(numeric);
   const rain = rows.map(row => row.rain).filter(numeric);
   return {
     mean: average(means), meanDays: means.length,
@@ -492,7 +495,8 @@ export default function mount({ parentElement, data }) {
   function entryContents(entry, isExample = false) {
     const observation = weatherByDate.get(entry.date);
     const dayWeather = observation
-      ? `${e("station")}　${e("low")} ${format(observation.low, "°C")} · ${e("high")} ${format(observation.high, "°C")} · ${e("rainfall")} ${format(observation.rain, "mm")}`
+      ? `${e("station")}　${e("low")} ${format(observation.low, "°C")} · ${e("high")} ${format(observation.high, "°C")}
+        · ${e("short_dtr")} ${format(dailyTemperatureRange(observation), "°C")} · ${e("rainfall")} ${format(observation.rain, "mm")}`
       : e("no_weather_day");
     const entryText = key => isExample ? e(entry[key]) : escapeHTML(entry[key]);
     return `<div class="entry-head"><time datetime="${entry.date}">${entry.date}</time>
