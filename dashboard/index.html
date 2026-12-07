@@ -27,6 +27,7 @@
       <nav class="pill pages" aria-label="儀表板頁面" data-i18n-aria="nav">
         <button type="button" data-page="weather" aria-pressed="false" data-i18n="weather">氣象回顧</button>
         <button type="button" data-page="journal" aria-pressed="true" data-i18n="journal">觀察日誌</button>
+        <button type="button" data-page="assistant" aria-pressed="false" data-i18n="partner">農事助手</button>
       </nav>
       <button class="button subtle settings-trigger" type="button" id="open-settings" aria-haspopup="dialog" aria-controls="settings-dialog">
         <span class="settings-icon" aria-hidden="true">⚙︎</span><span data-i18n="settings">設定</span>
@@ -34,6 +35,13 @@
     </div>
 
     <main>
+      <section class="glass card" id="partner-page" hidden aria-labelledby="partner-heading">
+        <div class="card-heading"><h2 id="partner-heading" data-i18n="partner">農事助手</h2>
+          <a id="partner-link" href="https://cjillc.github.io/dongshi-orchard-journal/" target="_blank" rel="noopener noreferrer" data-i18n="partner_open">另開完整頁面</a>
+        </div>
+        <p class="muted" data-i18n="partner_source">合作作品 · cjillc。50 年氣候圖表與 AI 巡園內容由原作者提供，歷年數值的原始觀測來源尚待核對。</p>
+        <iframe id="partner-frame" title="cjillc 東勢果園農事助手" allow="fullscreen" referrerpolicy="no-referrer"></iframe>
+      </section>
       <div class="home-overview" id="home-overview">
         <section id="weather-snapshot" class="weather-snapshot glass card" data-i18n-aria="snapshot_heading" aria-label="東勢天氣摘要" aria-live="polite"></section>
         <section class="glass card quick-entry" id="quick-entry" aria-labelledby="quick-entry-heading">
@@ -232,6 +240,8 @@
           <summary data-i18n="guide_title">使用說明</summary>
           <p data-i18n="guide_intro">山城果記把巡園紀錄和東勢站氣象放在一起。第一次開啟，可以先看「觀察時間軸」的示範日誌。</p>
           <dl class="guide-topics">
+            <dt data-i18n="partner">農事助手</dt>
+            <dd data-i18n="partner_guide">點主選單「農事助手」，可操作合作版的微氣候儀表板、50 年氣候圖表、成果報告和 AI 模擬巡園日誌。兩個網站各自保存紀錄。</dd>
             <dt data-i18n="guide_journal_title">記下第一次巡園</dt>
             <dd data-i18n="guide_journal">點「新增觀察」，填寫日期、果園區塊、作物、類型和內容，然後按「儲存觀察」。可加上一張照片或錄下最多 45 秒的語音。</dd>
             <dt data-i18n="guide_review_title">找回紀錄、對照當日天氣</dt>
